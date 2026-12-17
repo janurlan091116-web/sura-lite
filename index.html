@@ -1,0 +1,2120 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Sura Lite — Кайдзен-планировщик</title>
+  <!-- PWA / Полноэкранный режим для iOS и Android -->
+  <meta name="theme-color" content="#0b0e14" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Sura Lite" />
+  <link id="favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%236366f1'/%3E%3Cstop offset='100%25' stop-color='%237c3aed'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='192' height='192' rx='44' fill='url(%23g)'/%3E%3Ctext x='96' y='128' font-family='Inter,system-ui,sans-serif' font-size='108' font-weight='700' fill='%23ffffff' text-anchor='middle'%3ES%3C/text%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%236366f1'/%3E%3Cstop offset='100%25' stop-color='%237c3aed'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='192' height='192' rx='44' fill='url(%23g)'/%3E%3Ctext x='96' y='128' font-family='Inter,system-ui,sans-serif' font-size='108' font-weight='700' fill='%23ffffff' text-anchor='middle'%3ES%3C/text%3E%3C/svg%3E" />
+  <link id="pwaManifest" rel="manifest" href="./manifest.json" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+          },
+          colors: {
+            surface: {
+              50: '#f8fafc',
+              100: '#f1f5f9',
+              200: '#e2e8f0',
+              800: '#1e2430',
+              850: '#171c26',
+              900: '#11151d',
+              950: '#0b0e14',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Supabase JS Client для облачной синхронизации -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    /* Плавные скроллбары в стиле macOS / Linear */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.25);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.45);
+    }
+
+    /* Кастомная штриховка для запланированных (неподтверждённых) событий */
+    .event-planned {
+      background-image: repeating-linear-gradient(
+        -45deg,
+        transparent,
+        transparent 6px,
+        rgba(255, 255, 255, 0.04) 6px,
+        rgba(255, 255, 255, 0.04) 12px
+      );
+    }
+
+    /* Плавное появление модалок и уведомлений */
+    @keyframes fadeInScale {
+      from { opacity: 0; transform: scale(0.96); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    .animate-modal {
+      animation: fadeInScale 0.16s ease-out forwards;
+    }
+
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-toast {
+      animation: slideUp 0.2s ease-out forwards;
+    }
+
+    /* Drag-and-drop подсветка */
+    .kanban-drop-active {
+      outline: 2px dashed #6366f1;
+      outline-offset: -2px;
+      background-color: rgba(99, 102, 241, 0.07);
+    }
+
+    /* Пульсация активной кнопки микрофона */
+    @keyframes micPulse {
+      0% { box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.65); }
+      70% { box-shadow: 0 0 0 14px rgba(244, 63, 94, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(244, 63, 94, 0); }
+    }
+    .mic-listening {
+      animation: micPulse 1.3s infinite;
+      background: #f43f5e !important;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-surface-950 dark:text-slate-100 antialiased overflow-x-hidden selection:bg-indigo-500/30">
+
+  <div class="flex min-h-screen w-full">
+    <!-- Мобильный оверлей сайдбара -->
+    <div id="sidebarOverlay" class="fixed inset-0 bg-black/50 backdrop-blur-xs z-30 hidden lg:hidden" onclick="toggleMobileSidebar(false)"></div>
+
+    <!-- Левый сайдбар -->
+    <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-40 h-screen w-64 shrink-0 bg-white dark:bg-surface-900 border-r border-slate-200 dark:border-slate-800/80 flex flex-col transition-transform duration-200 -translate-x-full lg:translate-x-0">
+      <!-- Логотип -->
+      <div class="p-4 flex items-center justify-between border-b border-slate-200/80 dark:border-slate-800/80">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center shadow-lg shadow-indigo-500/20 text-white font-bold text-lg">
+            S
+          </div>
+          <div>
+            <div class="font-semibold text-sm leading-tight tracking-tight">Sura Lite</div>
+            <div class="text-[11px] text-slate-500 dark:text-slate-400">Кайдзен-планировщик</div>
+          </div>
+        </div>
+        <button class="lg:hidden p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-surface-800 text-slate-500" onclick="toggleMobileSidebar(false)" aria-label="Закрыть меню">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Навигация -->
+      <nav class="p-3 flex-1 overflow-y-auto space-y-1">
+        <div class="px-2.5 pb-1.5 pt-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+          Рабочее пространство
+        </div>
+        <button data-nav="calendar" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all">
+          <i data-lucide="calendar-clock" class="w-4 h-4"></i>
+          <span>Календарь</span>
+        </button>
+        <button data-nav="goals" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all">
+          <i data-lucide="git-branch" class="w-4 h-4"></i>
+          <span>Карта целей</span>
+        </button>
+        <button data-nav="kanban" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all">
+          <i data-lucide="kanban-square" class="w-4 h-4"></i>
+          <span>Канбан целей</span>
+          <span id="badgeKanban" class="ml-auto text-[11px] px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-surface-800 text-slate-500 dark:text-slate-400">0</span>
+        </button>
+        <button data-nav="habits" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all">
+          <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+          <span>Привычки</span>
+          <span id="badgeHabits" class="ml-auto text-[11px] px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-surface-800 text-slate-500 dark:text-slate-400">0%</span>
+        </button>
+        <button data-nav="heatmap" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all">
+          <i data-lucide="flame" class="w-4 h-4"></i>
+          <span>Тепловая карта</span>
+        </button>
+
+        <!-- Легенда категорий -->
+        <div class="pt-5 px-2.5">
+          <div class="pb-2 text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+            Сферы жизни
+          </div>
+          <div id="sidebarCategories" class="space-y-2 text-xs text-slate-600 dark:text-slate-300"></div>
+        </div>
+      </nav>
+
+      <!-- Нижняя панель: Тема, Экспорт, Импорт, Сброс -->
+      <div class="p-3 border-t border-slate-200/80 dark:border-slate-800/80 space-y-2">
+        <button onclick="openSyncModal()" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-600 dark:text-indigo-300 border border-indigo-500/20 transition-colors" title="Облачная синхронизация Supabase">
+          <span class="flex items-center gap-2">
+            <i data-lucide="cloud" class="w-3.5 h-3.5"></i>
+            <span>Облако (Sync)</span>
+          </span>
+          <span id="syncStatusDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+        </button>
+        <button id="themeToggle" onclick="toggleTheme()" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-surface-800 dark:hover:bg-slate-700/80 transition-colors">
+          <span class="flex items-center gap-2">
+            <i data-lucide="moon" class="w-3.5 h-3.5 hidden dark:inline"></i>
+            <i data-lucide="sun" class="w-3.5 h-3.5 inline dark:hidden"></i>
+            <span id="themeLabel">Тёмная тема</span>
+          </span>
+          <span class="w-2 h-2 rounded-full bg-indigo-500"></span>
+        </button>
+        <div class="grid grid-cols-2 gap-1.5">
+          <button onclick="exportJSON()" class="flex items-center justify-center gap-1.5 px-2 py-2 rounded-xl text-[11px] font-medium border border-slate-200 dark:border-slate-700/80 hover:bg-slate-100 dark:hover:bg-surface-800 transition-colors" title="Скачать резервную копию JSON">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            <span>Экспорт</span>
+          </button>
+          <button onclick="document.getElementById('importFile').click()" class="flex items-center justify-center gap-1.5 px-2 py-2 rounded-xl text-[11px] font-medium border border-slate-200 dark:border-slate-700/80 hover:bg-slate-100 dark:hover:bg-surface-800 transition-colors" title="Загрузить JSON">
+            <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+            <span>Импорт</span>
+          </button>
+          <input id="importFile" type="file" accept=".json,application/json" class="hidden" onchange="importJSON(event)" />
+        </div>
+        <button onclick="openResetModal()" class="w-full flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-lg text-[11px] text-slate-500 hover:text-rose-500 hover:bg-rose-500/10 transition-colors">
+          <i data-lucide="rotate-ccw" class="w-3 h-3"></i>
+          <span>Сброс к демо-данным</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Основной контент -->
+    <main class="flex-1 flex flex-col min-w-0">
+      <!-- Верхняя мобильная шапка -->
+      <header class="lg:hidden sticky top-0 z-20 flex items-center justify-between px-4 py-3 bg-white/90 dark:bg-surface-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+        <button onclick="toggleMobileSidebar(true)" class="p-2 -ml-2 rounded-xl hover:bg-slate-100 dark:hover:bg-surface-800" aria-label="Открыть меню">
+          <i data-lucide="menu" class="w-5 h-5"></i>
+        </button>
+        <div id="mobileHeaderTitle" class="font-semibold text-sm">Календарь</div>
+        <button onclick="toggleTheme()" class="p-2 -mr-2 rounded-xl hover:bg-slate-100 dark:hover:bg-surface-800" aria-label="Сменить тему">
+          <i data-lucide="moon" class="w-4 h-4 hidden dark:inline"></i>
+          <i data-lucide="sun" class="w-4 h-4 inline dark:hidden"></i>
+        </button>
+      </header>
+
+      <!-- Контейнер для экранов -->
+      <div class="flex-1 p-3 sm:p-5 lg:p-6 pb-24 lg:pb-6 max-w-[1600px] w-full mx-auto">
+
+        <!-- ==================== 1. КАЛЕНДАРЬ ПО ЧАСАМ ==================== -->
+        <section id="view-calendar" class="view-section space-y-4">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div>
+              <div class="flex items-center gap-2.5 flex-wrap">
+                <h1 class="text-xl sm:text-2xl font-bold tracking-tight">Календарь по часам</h1>
+                <span id="weekHoursSummary" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 border border-indigo-500/20">
+                  0 ч за неделю
+                </span>
+              </div>
+              <p id="calendarRangeLabel" class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">Декабрь 2026</p>
+            </div>
+
+            <div class="flex items-center gap-2 flex-wrap">
+              <!-- Переключатель Неделя / День -->
+              <div class="inline-flex p-1 rounded-xl bg-slate-200/70 dark:bg-surface-800 text-xs font-medium">
+                <button id="btnViewWeek" onclick="setCalendarMode('week')" class="px-3 py-1.5 rounded-lg transition-all">Неделя</button>
+                <button id="btnViewDay" onclick="setCalendarMode('day')" class="px-3 py-1.5 rounded-lg transition-all">День</button>
+              </div>
+              <!-- Листание -->
+              <div class="inline-flex items-center gap-1 bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-xl p-1">
+                <button onclick="shiftCalendar(-1)" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-surface-800" title="Назад">
+                  <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                </button>
+                <button onclick="goToToday()" class="px-2.5 py-1 rounded-lg text-xs font-medium hover:bg-slate-100 dark:hover:bg-surface-800">
+                  Сегодня
+                </button>
+                <button onclick="shiftCalendar(1)" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-surface-800" title="Вперёд">
+                  <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                </button>
+              </div>
+              <!-- Шаблон Кайдзен-дня -->
+              <button onclick="applyKaizenDayTemplate()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-amber-500/15 hover:bg-amber-500/25 text-amber-600 dark:text-amber-300 border border-amber-500/30 transition-all" title="Заполнить выбранный день кластерными блоками">
+                <i data-lucide="sparkles" class="w-4 h-4"></i>
+                <span>Шаблон Кайдзен-дня</span>
+              </button>
+              <!-- Кнопка добавления -->
+              <button onclick="openEventModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm shadow-indigo-500/20 transition-all">
+                <i data-lucide="plus" class="w-4 h-4"></i>
+                <span>Событие</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Легенда статусов -->
+          <div class="flex items-center justify-between flex-wrap gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+            <div class="flex items-center gap-4">
+              <span class="inline-flex items-center gap-1.5">
+                <span class="w-3 h-3 rounded border border-dashed border-slate-400 bg-slate-400/15"></span>
+                Запланировано (клик для подтверждения)
+              </span>
+              <span class="inline-flex items-center gap-1.5">
+                <span class="w-3 h-3 rounded bg-indigo-500 flex items-center justify-center text-white text-[8px]">✓</span>
+                Подтверждено
+              </span>
+            </div>
+            <span class="hidden sm:inline">Нажмите на любой пустой час, чтобы создать тайм-блок</span>
+          </div>
+
+          <!-- Сетка календаря -->
+          <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-sm">
+            <div class="overflow-x-auto">
+              <div id="calendarGrid" class="min-w-[760px]"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== 2. КАРТА ЦЕЛЕЙ ==================== -->
+        <section id="view-goals" class="view-section hidden space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h1 class="text-xl sm:text-2xl font-bold tracking-tight">Карта целей</h1>
+              <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">Связка: Миссия → Годовые / Квартальные цели → Месячные подцели</p>
+            </div>
+            <button onclick="openGoalModal()" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm shadow-indigo-500/20 transition-all">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span>Добавить ветку цели</span>
+            </button>
+          </div>
+
+          <!-- Карточка Миссии -->
+          <div class="bg-gradient-to-br from-indigo-600 to-violet-700 rounded-2xl p-5 sm:p-6 text-white shadow-lg shadow-indigo-500/15">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <div class="text-[11px] uppercase tracking-wider font-semibold text-indigo-200">Личная миссия</div>
+                <h2 id="missionText" class="text-base sm:text-lg font-semibold mt-1 leading-snug"></h2>
+              </div>
+              <button onclick="editMission()" class="p-2 rounded-xl bg-white/15 hover:bg-white/25 transition-colors shrink-0" title="Изменить миссию">
+                <i data-lucide="pencil" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Дерево целей -->
+          <div id="goalsTree" class="grid grid-cols-1 xl:grid-cols-3 gap-4 items-start"></div>
+        </section>
+
+        <!-- ==================== 3. КАНБАН ЦЕЛЕЙ И ЗАДАЧ ==================== -->
+        <section id="view-kanban" class="view-section hidden space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h1 class="text-xl sm:text-2xl font-bold tracking-tight">Канбан целей и задач</h1>
+              <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">Перетаскивайте карточки между колонками или используйте стрелки «← / →»</p>
+            </div>
+            <button onclick="openTaskModal()" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm shadow-indigo-500/20 transition-all">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span>Новая задача</span>
+            </button>
+          </div>
+
+          <div id="kanbanBoard" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 items-start"></div>
+        </section>
+
+        <!-- ==================== 3. ПРИВЫЧКИ ==================== -->
+        <section id="view-habits" class="view-section hidden space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h1 class="text-xl sm:text-2xl font-bold tracking-tight">Привычки</h1>
+              <p id="habitsWeekLabel" class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">Неделя 14 – 20 декабря 2026</p>
+            </div>
+            <form onsubmit="addHabitFromInput(event)" class="flex items-center gap-2 w-full sm:w-auto">
+              <input id="newHabitInput" type="text" placeholder="Новая привычка..." class="flex-1 sm:w-64 px-3 py-2 rounded-xl text-xs sm:text-sm bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/50" required />
+              <button type="submit" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-indigo-600 hover:bg-indigo-500 text-white transition-all shrink-0">
+                <i data-lucide="plus" class="w-4 h-4"></i>
+                <span>Добавить</span>
+              </button>
+            </form>
+          </div>
+
+          <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-sm">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse min-w-[680px]">
+                <thead id="habitsThead"></thead>
+                <tbody id="habitsTbody" class="divide-y divide-slate-100 dark:divide-slate-800/80"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== 4. ТЕПЛОВАЯ КАРТА И БЮДЖЕТЫ ВРЕМЕНИ ==================== -->
+        <section id="view-heatmap" class="view-section hidden space-y-5">
+          <div>
+            <h1 class="text-xl sm:text-2xl font-bold tracking-tight">Тепловая карта и бюджеты времени</h1>
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">Автоматический анализ нагрузки из вашего календаря и привычек</p>
+          </div>
+
+          <!-- Карточка тепловой карты -->
+          <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-6 shadow-sm space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h2 class="font-semibold text-base">Карта нагрузки — Декабрь 2026</h2>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Охватывает конец ноября, весь декабрь 2026 и начало января 2027</p>
+              </div>
+              <div class="flex items-center gap-3 text-[11px] text-slate-500 dark:text-slate-400 flex-wrap">
+                <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded bg-slate-200 dark:bg-surface-800"></span> 0 ч</span>
+                <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded bg-emerald-500"></span> 1–6 ч норма</span>
+                <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded bg-amber-500"></span> 6–8 ч плотно</span>
+                <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded bg-rose-500"></span> &gt;8 ч перегруз</span>
+              </div>
+            </div>
+
+            <!-- Сетка по дням недели -->
+            <div class="overflow-x-auto pb-1">
+              <div class="min-w-[520px]">
+                <div class="grid grid-cols-7 gap-2 mb-2 text-center text-[11px] font-medium text-slate-400">
+                  <div>Пн</div><div>Вт</div><div>Ср</div><div>Чт</div><div>Пт</div><div>Сб</div><div>Вс</div>
+                </div>
+                <div id="heatmapGrid" class="grid grid-cols-7 gap-2"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Блок Бюджеты времени -->
+          <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-6 shadow-sm space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h2 class="font-semibold text-base">Бюджеты времени на неделю</h2>
+                <p id="budgetWeekLabel" class="text-xs text-slate-500 dark:text-slate-400">Факт из календаря (14 – 20 декабря) против недельной цели</p>
+              </div>
+              <div id="budgetTotalBadge" class="text-xs font-medium px-2.5 py-1 rounded-full bg-slate-100 dark:bg-surface-800 text-slate-600 dark:text-slate-300"></div>
+            </div>
+            <div id="budgetsList" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- Всплывающая подсказка для тепловой карты -->
+  <div id="heatmapTooltip" class="fixed z-50 pointer-events-none hidden px-3 py-2 rounded-xl bg-slate-900 dark:bg-slate-800 text-white text-xs shadow-xl border border-slate-700/80 max-w-[220px]"></div>
+
+  <!-- Модальное окно: Событие календаря -->
+  <div id="eventModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
+    <div class="animate-modal w-full max-w-md bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <h3 id="eventModalTitle" class="font-semibold text-base">Новое событие</h3>
+        <button onclick="closeEventModal()" class="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-surface-800 text-slate-500">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="eventForm" onsubmit="saveEvent(event)" class="p-5 space-y-4">
+        <input type="hidden" id="eventId" />
+        <div>
+          <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Название</label>
+          <input id="eventTitle" type="text" required placeholder="Например: Кайдзен час или Встреча" class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-850 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/50" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Дата</label>
+            <input id="eventDate" type="date" required class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-850 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/50" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Категория</label>
+            <select id="eventCategory" class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-850 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/50"></select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Время начала</label>
+            <select id="eventStart" class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-850 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/50"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Длительность (ч)</label>
+            <select id="eventDuration" class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-850 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/50">
+              <option value="0.5">0.5 ч (30 мин)</option>
+              <option value="1" selected>1 ч</option>
+              <option value="1.5">1.5 ч</option>
+              <option value="2">2 ч</option>
+              <option value="2.5">2.5 ч</option>
+              <option value="3">3 ч</option>
+              <option value="4">4 ч</option>
+              <option value="5">5 ч</option>
+              <option value="6">6 ч</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1.5">Статус</label>
+          <div class="grid grid-cols-2 gap-2">
+            <label class="cursor-pointer flex items-center justify-center gap-2 px-3 py-2 rounded-xl border text-xs font-medium border-slate-200 dark:border-slate-700 has-[:checked]:border-indigo-500 has-[:checked]:bg-indigo-500/10 has-[:checked]:text-indigo-500">
+              <input type="radio" name="eventStatus" value="planned" class="hidden" checked />
+              <span>Запланировано</span>
+            </label>
+            <label class="cursor-pointer flex items-center justify-center gap-2 px-3 py-2 rounded-xl border text-xs font-medium border-slate-200 dark:border-slate-700 has-[:checked]:border-emerald-500 has-[:checked]:bg-emerald-500/10 has-[:checked]:text-emerald-500">
+              <input type="radio" name="eventStatus" value="confirmed" class="hidden" />
+              <span>Подтверждено ✓</span>
+            </label>
+          </div>
+        </div>
+        <div class="flex items-center justify-between pt-2">
+          <button id="btnDeleteEvent" type="button" onclick="deleteEvent()" class="hidden px-3 py-2 rounded-xl text-xs font-medium text-rose-500 hover:bg-rose-500/10">Удалить</button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button type="button" onclick="closeEventModal()" class="px-3.5 py-2 rounded-xl text-xs font-medium hover:bg-slate-100 dark:hover:bg-surface-800">Отмена</button>
+            <button type="submit" class="px-4 py-2 rounded-xl text-xs font-medium bg-indigo-600 hover:bg-indigo-500 text-white">Сохранить</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Модальное окно: Новая цель / подцель -->
+  <div id="goalModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
+    <div class="animate-modal w-full max-w-md bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <h3 id="goalModalTitle" class="font-semibold text-base">Новая годовая цель</h3>
+        <button onclick="closeGoalModal()" class="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-surface-800 text-slate-500">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form onsubmit="saveGoal(event)" class="p-5 space-y-4">
+        <input type="hidden" id="goalParentId" />
+        <div>
+          <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Название цели / подцели</label>
+          <input id="goalTitle" type="text" required placeholder="Например: Пробежать полумарафон" class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-850 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/50" />
+        </div>
+        <div id="goalCategoryWrap">
+          <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Сфера жизни</label>
+          <select id="goalCategory" class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-850 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/50"></select>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeGoalModal()" class="px-3.5 py-2 rounded-xl text-xs font-medium hover:bg-slate-100 dark:hover:bg-surface-800">Отмена</button>
+          <button type="submit" class="px-4 py-2 rounded-xl text-xs font-medium bg-indigo-600 hover:bg-indigo-500 text-white">Сохранить</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Модальное окно: Задача Канбан -->
+  <div id="taskModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
+    <div class="animate-modal w-full max-w-md bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <h3 class="font-semibold text-base">Новая задача</h3>
+        <button onclick="closeTaskModal()" class="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-surface-800 text-slate-500">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form onsubmit="saveTask(event)" class="p-5 space-y-4">
+        <div>
+          <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Название задачи</label>
+          <input id="taskTitle" type="text" required placeholder="Например: Подготовить отчёт за квартал" class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-850 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/50" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Категория</label>
+            <select id="taskCategory" class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-850 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/50"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Приоритет</label>
+            <select id="taskPriority" class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-850 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/50">
+              <option value="high">Высокий</option>
+              <option value="medium" selected>Средний</option>
+              <option value="low">Низкий</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Колонка</label>
+          <select id="taskColumn" class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-surface-850 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/50">
+            <option value="month">В этом месяце</option>
+            <option value="week">На этой неделе</option>
+            <option value="today" selected>Сегодня</option>
+            <option value="done">Готово</option>
+          </select>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeTaskModal()" class="px-3.5 py-2 rounded-xl text-xs font-medium hover:bg-slate-100 dark:hover:bg-surface-800">Отмена</button>
+          <button type="submit" class="px-4 py-2 rounded-xl text-xs font-medium bg-indigo-600 hover:bg-indigo-500 text-white">Добавить</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Модальное окно подтверждения сброса -->
+  <div id="resetModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
+    <div class="animate-modal w-full max-w-sm bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl p-5 space-y-4">
+      <h3 class="font-semibold text-base">Сбросить к демо-данным?</h3>
+      <p class="text-xs text-slate-500 dark:text-slate-400">Все ваши текущие события, задачи и привычки будут заменены исходными демонстрационными данными.</p>
+      <div class="flex justify-end gap-2">
+        <button onclick="closeResetModal()" class="px-3.5 py-2 rounded-xl text-xs font-medium hover:bg-slate-100 dark:hover:bg-surface-800">Отмена</button>
+        <button onclick="confirmResetDemo()" class="px-4 py-2 rounded-xl text-xs font-medium bg-rose-600 hover:bg-rose-500 text-white">Сбросить</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Модальное окно: Облачная синхронизация Supabase -->
+  <div id="syncModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
+    <div class="animate-modal w-full max-w-md bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="cloud" class="w-4 h-4 text-indigo-500"></i>
+          <h3 class="font-semibold text-base">Синхронизация Supabase</h3>
+        </div>
+        <button onclick="closeSyncModal()" class="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-surface-800 text-slate-500">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form onsubmit="saveSyncSettings(event)" class="p-5 space-y-3.5">
+        <div id="syncStatusText" class="text-xs px-3 py-2 rounded-xl bg-slate-100 dark:bg-surface-850 text-slate-500 dark:text-slate-400">
+          Статус: работает локально (localStorage)
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Supabase Project URL</label>
+          <input id="syncUrl" type="url" placeholder="https://xxxxx.supabase.co" class="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-surface-850 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/50" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Anon Public Key</label>
+          <input id="syncKey" type="password" placeholder="eyJhbGciOi..." class="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-surface-850 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/50" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">ID вашего профиля (одинаковый на всех устройствах)</label>
+          <input id="syncProfileId" type="text" placeholder="nurlan-main" class="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-surface-850 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/50" />
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="pullFromCloud()" class="px-3 py-2 rounded-xl text-xs font-medium border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-surface-800">↓ Загрузить</button>
+            <button type="button" onclick="pushToCloud(true)" class="px-3 py-2 rounded-xl text-xs font-medium border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-surface-800">↑ Отправить</button>
+          </div>
+          <div class="flex items-center gap-1.5 ml-auto">
+            <button type="button" onclick="disconnectSync()" class="px-3 py-2 rounded-xl text-xs font-medium text-rose-500 hover:bg-rose-500/10">Отключить</button>
+            <button type="submit" class="px-4 py-2 rounded-xl text-xs font-medium bg-indigo-600 hover:bg-indigo-500 text-white">Подключить</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast уведомления -->
+  <div id="toastContainer" class="fixed bottom-20 lg:bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Мобильная нижняя панель навигации (Bottom Tab Bar) -->
+  <nav id="mobileBottomNav" class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-surface-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 px-2 py-1.5 grid grid-cols-5 gap-1">
+    <button data-nav="calendar" class="mobile-nav-btn flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[10px] font-medium transition-colors">
+      <i data-lucide="calendar-clock" class="w-4 h-4"></i>
+      <span>Календарь</span>
+    </button>
+    <button data-nav="goals" class="mobile-nav-btn flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[10px] font-medium transition-colors">
+      <i data-lucide="git-branch" class="w-4 h-4"></i>
+      <span>Цели</span>
+    </button>
+    <button data-nav="kanban" class="mobile-nav-btn flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[10px] font-medium transition-colors">
+      <i data-lucide="kanban-square" class="w-4 h-4"></i>
+      <span>Канбан</span>
+    </button>
+    <button data-nav="habits" class="mobile-nav-btn flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[10px] font-medium transition-colors">
+      <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+      <span>Привычки</span>
+    </button>
+    <button data-nav="heatmap" class="mobile-nav-btn flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[10px] font-medium transition-colors">
+      <i data-lucide="flame" class="w-4 h-4"></i>
+      <span>Карта</span>
+    </button>
+  </nav>
+
+  <!-- Плавающая кнопка голосового управления -->
+  <button
+    id="voiceFab"
+    onclick="toggleVoiceRecognition()"
+    class="fixed bottom-20 lg:bottom-6 left-4 lg:left-auto lg:right-6 z-40 w-12 h-12 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg shadow-indigo-500/30 flex items-center justify-center transition-all"
+    title="Голосовое управление (нажмите и скажите команду)"
+    aria-label="Голосовое управление"
+  >
+    <i data-lucide="mic" class="w-5 h-5"></i>
+  </button>
+
+  <!-- Индикатор распознанной голосовой команды -->
+  <div id="voiceBanner" class="fixed bottom-36 lg:bottom-20 left-4 lg:left-auto lg:right-6 z-40 hidden max-w-xs px-3.5 py-2.5 rounded-2xl bg-slate-900/95 text-white text-xs shadow-xl border border-slate-700/80 backdrop-blur-md">
+    <div class="text-[10px] uppercase tracking-wider text-rose-400 font-semibold flex items-center gap-1.5">
+      <span class="w-1.5 h-1.5 rounded-full bg-rose-400 animate-ping"></span>
+      Слушаю команду...
+    </div>
+    <div id="voiceTranscript" class="mt-1 text-slate-200 leading-snug">Скажите: «Открой привычки», «Добавь задачу...» или «Добавь событие... в 15:00»</div>
+  </div>
+
+  <script>
+    // ==================== КОНСТАНТЫ И КОНФИГУРАЦИЯ ====================
+    const STORAGE_KEY = 'sura_lite_kaizen_v2';
+    const TODAY_ISO = '2026-12-17'; // Четверг, 17 декабря 2026
+
+    const CATEGORIES = {
+      personal: { id: 'personal', label: 'Личное / Саморазвитие', color: '#8b5cf6', bg: 'bg-violet-500/20',  border: 'border-violet-500',  solid: 'bg-violet-600',  text: 'text-violet-600 dark:text-violet-300',  dot: 'bg-violet-500' },
+      work:     { id: 'work',     label: 'Работа / Фокус',        color: '#6366f1', bg: 'bg-indigo-500/20',  border: 'border-indigo-500',  solid: 'bg-indigo-600',  text: 'text-indigo-600 dark:text-indigo-300',  dot: 'bg-indigo-500' },
+      sport:    { id: 'sport',    label: 'Спорт / Здоровье',      color: '#10b981', bg: 'bg-emerald-500/20', border: 'border-emerald-500', solid: 'bg-emerald-600', text: 'text-emerald-600 dark:text-emerald-300', dot: 'bg-emerald-500' },
+      family:   { id: 'family',   label: 'Семья / Отдых',         color: '#06b6d4', bg: 'bg-cyan-500/20',    border: 'border-cyan-500',    solid: 'bg-cyan-600',    text: 'text-cyan-600 dark:text-cyan-300',      dot: 'bg-cyan-500' },
+      kaizen:   { id: 'kaizen',   label: 'Кайдзен-час',           color: '#f59e0b', bg: 'bg-amber-500/20',   border: 'border-amber-500',   solid: 'bg-amber-500',   text: 'text-amber-600 dark:text-amber-300',    dot: 'bg-amber-500' },
+    };
+
+    const KANBAN_COLUMNS = [
+      { id: 'month', title: 'В этом месяце', accent: 'bg-slate-400' },
+      { id: 'week',  title: 'На этой неделе', accent: 'bg-indigo-500' },
+      { id: 'today', title: 'Сегодня', accent: 'bg-amber-500' },
+      { id: 'done',  title: 'Готово', accent: 'bg-emerald-500' },
+    ];
+
+    const MONTHS_RU = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+    const MONTHS_NOM = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+    const WEEKDAYS_SHORT = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+    const START_HOUR = 6;
+    const END_HOUR = 23;
+    const HOUR_HEIGHT = 52; // px на 1 час в сетке календаря
+
+    // ==================== ДЕМО-ДАННЫЕ ====================
+    function createDemoState() {
+      return {
+        theme: 'dark',
+        activeView: 'calendar',
+        calendarMode: 'week',
+        anchorDate: TODAY_ISO,
+        mission: 'Жить осознанно в балансе здоровья, созидательного труда, семьи и непрерывного развития по принципу Кайдзен.',
+        goals: [
+          {
+            id: 'g1',
+            title: 'Здоровье и энергия',
+            category: 'sport',
+            subgoals: [
+              { id: 'sg1', title: 'Стабильные 3 тренировки / бассейн в неделю', done: true },
+              { id: 'sg2', title: 'Пробежать 10 км без остановок', done: false },
+              { id: 'sg3', title: 'Наладить сон до 23:00 (21 день подряд)', done: false },
+            ]
+          },
+          {
+            id: 'g2',
+            title: 'Развитие и проекты',
+            category: 'work',
+            subgoals: [
+              { id: 'sg4', title: 'Запустить личную систему Sura Lite', done: true },
+              { id: 'sg5', title: 'Освоить связку MCP-агентов и голосового ввода', done: false },
+              { id: 'sg6', title: 'Собрать ключевые цели и бюджеты на Q1 2027', done: false },
+            ]
+          },
+          {
+            id: 'g3',
+            title: 'Семья и окружение',
+            category: 'family',
+            subgoals: [
+              { id: 'sg7', title: 'Запланировать семейные выходные без гаджетов', done: false },
+              { id: 'sg8', title: 'Провести ужин с родителями на этой неделе', done: true },
+            ]
+          }
+        ],
+        events: [
+          // Пн 14 дек
+          { id: 'e1', title: 'Утреннее личное время и спорт', date: '2026-12-14', start: 6.5, duration: 2.5, category: 'sport', status: 'confirmed' },
+          { id: 'e2', title: 'Глубокий фокус (Работа)', date: '2026-12-14', start: 9, duration: 4, category: 'work', status: 'confirmed' },
+          { id: 'e3', title: 'Обед и отдых', date: '2026-12-14', start: 13, duration: 1, category: 'family', status: 'confirmed' },
+          { id: 'e4', title: 'Кайдзен-час (итоги и план)', date: '2026-12-14', start: 21, duration: 0.5, category: 'kaizen', status: 'confirmed' },
+          // Вт 15 дек
+          { id: 'e5', title: 'Личное / Саморазвитие (чтение)', date: '2026-12-15', start: 7, duration: 1.5, category: 'personal', status: 'confirmed' },
+          { id: 'e6', title: 'Разработка модуля аналитики', date: '2026-12-15', start: 9, duration: 3.5, category: 'work', status: 'confirmed' },
+          { id: 'e7', title: 'Семья и отдых', date: '2026-12-15', start: 18, duration: 2.5, category: 'family', status: 'planned' },
+          { id: 'e8', title: 'Кайдзен-час (итоги и план)', date: '2026-12-15', start: 21, duration: 0.5, category: 'kaizen', status: 'confirmed' },
+          // Ср 16 дек
+          { id: 'e9', title: 'Бассейн', date: '2026-12-16', start: 7, duration: 1.5, category: 'sport', status: 'confirmed' },
+          { id: 'e10', title: 'Фокус-блок: архитектура', date: '2026-12-16', start: 9.5, duration: 3, category: 'work', status: 'confirmed' },
+          { id: 'e11', title: 'Кайдзен-час (итоги и план)', date: '2026-12-16', start: 21, duration: 0.5, category: 'kaizen', status: 'confirmed' },
+          // Чт 17 дек (Сегодня)
+          { id: 'e12', title: 'Утреннее личное время и спорт', date: '2026-12-17', start: 6.5, duration: 2.5, category: 'sport', status: 'confirmed' },
+          { id: 'e13', title: 'Глубокий фокус (Работа)', date: '2026-12-17', start: 9, duration: 4, category: 'work', status: 'confirmed' },
+          { id: 'e14', title: 'Обед и отдых', date: '2026-12-17', start: 13, duration: 1, category: 'family', status: 'confirmed' },
+          { id: 'e15', title: 'Работа и встречи', date: '2026-12-17', start: 14, duration: 3.5, category: 'work', status: 'planned' },
+          { id: 'e16', title: 'Семья и отдых', date: '2026-12-17', start: 17.5, duration: 3, category: 'family', status: 'planned' },
+          { id: 'e17', title: 'Кайдзен-час (итоги и план)', date: '2026-12-17', start: 21, duration: 0.5, category: 'kaizen', status: 'planned' },
+          // Пт 18 дек
+          { id: 'e18', title: 'Доработка интерфейса', date: '2026-12-18', start: 9.5, duration: 3, category: 'work', status: 'planned' },
+          { id: 'e19', title: 'Личное / Саморазвитие', date: '2026-12-18', start: 15, duration: 1.5, category: 'personal', status: 'planned' },
+          // Сб 19 дек
+          { id: 'e20', title: 'Бассейн / Кардио', date: '2026-12-19', start: 10, duration: 1.5, category: 'sport', status: 'confirmed' },
+          { id: 'e21', title: 'Семья и прогулка', date: '2026-12-19', start: 13, duration: 2.5, category: 'family', status: 'planned' },
+          // Вс 20 дек
+          { id: 'e22', title: 'Отдых и перезагрузка', date: '2026-12-20', start: 11, duration: 3.5, category: 'family', status: 'planned' },
+          { id: 'e23', title: 'Кайдзен-час: план недели', date: '2026-12-20', start: 20, duration: 1, category: 'kaizen', status: 'planned' },
+          // Прошлые недели для тепловой карты
+          { id: 'e24', title: 'Спринт: закрытие задач', date: '2026-12-08', start: 9, duration: 6.5, category: 'work', status: 'confirmed' },
+          { id: 'e25', title: 'Тренировка', date: '2026-12-08', start: 18, duration: 1, category: 'sport', status: 'confirmed' },
+          { id: 'e26', title: 'Перегруз: дедлайн по релизу', date: '2026-12-10', start: 9, duration: 9, category: 'work', status: 'confirmed' },
+          { id: 'e27', title: 'Работа и встречи', date: '2026-12-11', start: 10, duration: 5, category: 'work', status: 'confirmed' },
+          { id: 'e28', title: 'Чтение', date: '2026-12-05', start: 12, duration: 2, category: 'personal', status: 'confirmed' },
+          { id: 'e29', title: 'Рабочий день', date: '2026-12-03', start: 9, duration: 6, category: 'work', status: 'confirmed' },
+        ],
+        tasks: [
+          { id: 't1', title: 'Собрать прототип Кайдзен-планировщика Sura Lite', category: 'work', priority: 'high', column: 'done' },
+          { id: 't2', title: 'Подтвердить воскресный блок отдыха в календаре', category: 'family', priority: 'medium', column: 'today' },
+          { id: 't3', title: 'Подготовить список целей на Q1 2027', category: 'personal', priority: 'high', column: 'today' },
+          { id: 't4', title: 'Обновить абонемент в бассейн', category: 'sport', priority: 'medium', column: 'week' },
+          { id: 't5', title: 'Разобрать заметки и теги за декабрь', category: 'kaizen', priority: 'low', column: 'week' },
+          { id: 't6', title: 'Пройти модуль по автоматизации и MCP-агентам', category: 'personal', priority: 'high', column: 'month' },
+        ],
+        habits: [
+          { id: 'h1', name: 'Утреннее личное время и спорт', logs: { '2026-12-14': true, '2026-12-15': false, '2026-12-16': true, '2026-12-17': true } },
+          { id: 'h2', name: 'Чтение / Саморазвитие 30 мин', logs: { '2026-12-13': true, '2026-12-14': true, '2026-12-15': true, '2026-12-16': true, '2026-12-17': true } },
+          { id: 'h3', name: 'Вечерний Кайдзен-час (21:00)', logs: { '2026-12-14': true, '2026-12-15': true, '2026-12-16': true, '2026-12-17': false } },
+          { id: 'h4', name: 'Без телефона за час до сна', logs: { '2026-12-14': true, '2026-12-15': false, '2026-12-16': true } },
+        ],
+        budgets: {
+          personal: 8,
+          work: 28,
+          sport: 7,
+          family: 12,
+          kaizen: 3.5,
+        }
+      };
+    }
+
+    // ==================== СОСТОЯНИЕ И LOCALSTORAGE ====================
+    const SYNC_CONFIG_KEY = 'sura_lite_supabase_cfg_v1';
+    let supabaseClient = null;
+    let cloudPushTimer = null;
+
+    let state = loadState();
+    let draggedTaskId = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.events) && Array.isArray(parsed.tasks) && Array.isArray(parsed.habits)) {
+            return parsed;
+          }
+        }
+      } catch (e) {
+        console.error('Ошибка чтения localStorage:', e);
+      }
+      const demo = createDemoState();
+      saveState(demo);
+      return demo;
+    }
+
+    function saveState(nextState = state, skipCloud = false) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(nextState));
+      } catch (e) {
+        console.error('Ошибка записи localStorage:', e);
+      }
+      if (!skipCloud && supabaseClient) {
+        clearTimeout(cloudPushTimer);
+        cloudPushTimer = setTimeout(() => pushToCloud(false), 700);
+      }
+    }
+
+    // ==================== ОБЛАЧНАЯ СИНХРОНИЗАЦИЯ SUPABASE ====================
+    function getSyncConfig() {
+      try {
+        return JSON.parse(localStorage.getItem(SYNC_CONFIG_KEY) || 'null');
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function updateSyncUI(status, message) {
+      const dot = document.getElementById('syncStatusDot');
+      const txt = document.getElementById('syncStatusText');
+      if (dot) {
+        dot.className = 'w-2 h-2 rounded-full ' + (
+          status === 'ok' ? 'bg-emerald-500' :
+          status === 'syncing' ? 'bg-amber-400 animate-pulse' :
+          status === 'error' ? 'bg-rose-500' : 'bg-slate-400'
+        );
+      }
+      if (txt && message) txt.textContent = message;
+    }
+
+    function initSupabaseFromConfig() {
+      const cfg = getSyncConfig();
+      if (!cfg || !cfg.url || !cfg.key || !cfg.profileId || !window.supabase) {
+        supabaseClient = null;
+        updateSyncUI('off', 'Статус: работает локально (localStorage)');
+        return false;
+      }
+      try {
+        supabaseClient = window.supabase.createClient(cfg.url, cfg.key);
+        updateSyncUI('ok', `Подключено: профиль «${cfg.profileId}»`);
+        return true;
+      } catch (err) {
+        console.error('Supabase init error:', err);
+        supabaseClient = null;
+        updateSyncUI('error', 'Ошибка подключения к Supabase');
+        return false;
+      }
+    }
+
+    function openSyncModal() {
+      const cfg = getSyncConfig() || {};
+      document.getElementById('syncUrl').value = cfg.url || '';
+      document.getElementById('syncKey').value = cfg.key || '';
+      document.getElementById('syncProfileId').value = cfg.profileId || 'nurlan-main';
+      const m = document.getElementById('syncModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closeSyncModal() {
+      const m = document.getElementById('syncModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    async function saveSyncSettings(e) {
+      e.preventDefault();
+      const url = document.getElementById('syncUrl').value.trim();
+      const key = document.getElementById('syncKey').value.trim();
+      const profileId = document.getElementById('syncProfileId').value.trim() || 'nurlan-main';
+      if (!url || !key) {
+        showToast('Заполните URL и Anon Key', 'error');
+        return;
+      }
+      localStorage.setItem(SYNC_CONFIG_KEY, JSON.stringify({ url, key, profileId }));
+      if (initSupabaseFromConfig()) {
+        await pullFromCloud(true);
+        closeSyncModal();
+      }
+    }
+
+    function disconnectSync() {
+      localStorage.removeItem(SYNC_CONFIG_KEY);
+      supabaseClient = null;
+      updateSyncUI('off', 'Статус: отключено (работает локально)');
+      showToast('Облачная синхронизация отключена');
+    }
+
+    async function pushToCloud(manual = false) {
+      const cfg = getSyncConfig();
+      if (!supabaseClient || !cfg) {
+        if (manual) showToast('Сначала подключите Supabase', 'error');
+        return;
+      }
+      updateSyncUI('syncing', 'Сохранение в облако...');
+      try {
+        const { error } = await supabaseClient
+          .from('sura_state')
+          .upsert({ id: cfg.profileId, data: state, updated_at: new Date().toISOString() }, { onConflict: 'id' });
+        if (error) throw error;
+        updateSyncUI('ok', `Синхронизировано (${new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })})`);
+        if (manual) showToast('Данные отправлены в облако');
+      } catch (err) {
+        console.error('Supabase push error:', err);
+        updateSyncUI('error', `Ошибка сохранения: ${err.message}`);
+        if (manual) showToast('Ошибка отправки в Supabase', 'error');
+      }
+    }
+
+    async function pullFromCloud(isInitial = false) {
+      const cfg = getSyncConfig();
+      if (!supabaseClient || !cfg) {
+        if (!isInitial) showToast('Сначала подключите Supabase', 'error');
+        return;
+      }
+      updateSyncUI('syncing', 'Загрузка из облака...');
+      try {
+        const { data, error } = await supabaseClient
+          .from('sura_state')
+          .select('data, updated_at')
+          .eq('id', cfg.profileId)
+          .maybeSingle();
+        if (error) throw error;
+        if (data && data.data && Array.isArray(data.data.events)) {
+          state = data.data;
+          saveState(state, true);
+          applyTheme();
+          renderAll();
+          updateSyncUI('ok', `Загружено (${new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })})`);
+          showToast('Данные синхронизированы из облака');
+        } else if (isInitial) {
+          await pushToCloud(false);
+          showToast('Создана новая облачная запись с вашими данными');
+        } else {
+          showToast('В облаке пока нет данных для этого профиля');
+        }
+      } catch (err) {
+        console.error('Supabase pull error:', err);
+        updateSyncUI('error', `Ошибка загрузки: ${err.message}`);
+        showToast('Ошибка загрузки из Supabase', 'error');
+      }
+    }
+
+    // ==================== УТИЛИТЫ ДАТ ====================
+    function parseISODate(iso) {
+      const [y, m, d] = iso.split('-').map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function toISODate(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function addDays(iso, delta) {
+      const d = parseISODate(iso);
+      d.setDate(d.getDate() + delta);
+      return toISODate(d);
+    }
+
+    function getMonday(iso) {
+      const d = parseISODate(iso);
+      const day = d.getDay(); // 0=вс, 1=пн...
+      const diff = day === 0 ? -6 : 1 - day;
+      d.setDate(d.getDate() + diff);
+      return toISODate(d);
+    }
+
+    function getWeekDates(anchorIso) {
+      const mon = getMonday(anchorIso);
+      return Array.from({ length: 7 }, (_, i) => addDays(mon, i));
+    }
+
+    function formatTime(hourFloat) {
+      const h = Math.floor(hourFloat);
+      const m = Math.round((hourFloat - h) * 60);
+      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+    }
+
+    function formatHours(val) {
+      return Number.isInteger(val) ? `${val} ч` : `${val.toFixed(1)} ч`;
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, s => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[s]));
+    }
+
+    // ==================== ТЕМА И НАВИГАЦИЯ ====================
+    function applyTheme() {
+      const html = document.documentElement;
+      const isDark = state.theme === 'dark';
+      html.classList.toggle('dark', isDark);
+      const label = document.getElementById('themeLabel');
+      if (label) label.textContent = isDark ? 'Тёмная тема' : 'Светлая тема';
+    }
+
+    function toggleTheme() {
+      state.theme = state.theme === 'dark' ? 'light' : 'dark';
+      saveState();
+      applyTheme();
+      lucide.createIcons();
+    }
+
+    function toggleMobileSidebar(open) {
+      const sb = document.getElementById('sidebar');
+      const ov = document.getElementById('sidebarOverlay');
+      sb.classList.toggle('-translate-x-full', !open);
+      ov.classList.toggle('hidden', !open);
+    }
+
+    function switchView(viewId) {
+      state.activeView = viewId;
+      saveState();
+
+      document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
+      const activeSection = document.getElementById(`view-${viewId}`);
+      if (activeSection) activeSection.classList.remove('hidden');
+
+      const titles = { calendar: 'Календарь', goals: 'Карта целей', kanban: 'Канбан целей', habits: 'Привычки', heatmap: 'Тепловая карта' };
+      document.getElementById('mobileHeaderTitle').textContent = titles[viewId] || 'Sura Lite';
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const isActive = btn.dataset.nav === viewId;
+        btn.className = isActive
+          ? 'nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 transition-all'
+          : 'nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-surface-800 hover:text-slate-900 dark:hover:text-slate-100 transition-all';
+      });
+
+      document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
+        const isActive = btn.dataset.nav === viewId;
+        btn.className = isActive
+          ? 'mobile-nav-btn flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[10px] font-semibold text-indigo-600 dark:text-indigo-400 bg-indigo-500/10 transition-colors'
+          : 'mobile-nav-btn flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[10px] font-medium text-slate-500 dark:text-slate-400 transition-colors';
+      });
+
+      toggleMobileSidebar(false);
+      renderAll();
+    }
+
+    function renderSidebarMeta() {
+      const catWrap = document.getElementById('sidebarCategories');
+      catWrap.innerHTML = Object.values(CATEGORIES).map(c => `
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full ${c.dot}"></span>
+          <span>${c.label}</span>
+        </div>
+      `).join('');
+
+      const activeTasks = state.tasks.filter(t => t.column !== 'done').length;
+      document.getElementById('badgeKanban').textContent = activeTasks;
+
+      const weekDates = getWeekDates(TODAY_ISO);
+      const totalChecks = state.habits.length * 7;
+      let doneChecks = 0;
+      state.habits.forEach(h => weekDates.forEach(d => { if (h.logs && h.logs[d]) doneChecks++; }));
+      const pct = totalChecks > 0 ? Math.round((doneChecks / totalChecks) * 100) : 0;
+      document.getElementById('badgeHabits').textContent = `${pct}%`;
+    }
+
+    // ==================== 1. РЕНДЕР КАЛЕНДАРЯ ====================
+    function setCalendarMode(mode) {
+      state.calendarMode = mode;
+      saveState();
+      renderCalendar();
+    }
+
+    function shiftCalendar(delta) {
+      const step = state.calendarMode === 'week' ? 7 : 1;
+      state.anchorDate = addDays(state.anchorDate, delta * step);
+      saveState();
+      renderCalendar();
+    }
+
+    function goToToday() {
+      state.anchorDate = TODAY_ISO;
+      saveState();
+      renderCalendar();
+    }
+
+    function applyKaizenDayTemplate() {
+      const targetDate = state.anchorDate;
+      const templateBlocks = [
+        { title: 'Утреннее личное время и спорт', start: 6.5, duration: 2.5, category: 'sport',    status: 'planned' },
+        { title: 'Глубокий фокус (Работа)',      start: 9,   duration: 4,   category: 'work',     status: 'planned' },
+        { title: 'Обед и отдых',                 start: 13,  duration: 1,   category: 'family',   status: 'planned' },
+        { title: 'Работа и встречи',             start: 14,  duration: 3.5, category: 'work',     status: 'planned' },
+        { title: 'Семья и отдых',                start: 17.5,duration: 3,   category: 'family',   status: 'planned' },
+        { title: 'Кайдзен-час (итоги и план)',   start: 21,  duration: 0.5, category: 'kaizen',   status: 'planned' },
+      ];
+      state.events = state.events.filter(e => e.date !== targetDate);
+      templateBlocks.forEach((b, i) => {
+        state.events.push({ id: `kz_${Date.now()}_${i}`, date: targetDate, ...b });
+      });
+      saveState();
+      renderAll();
+      showToast(`Шаблон Кайдзен-дня применён на ${targetDate}`);
+    }
+
+    function renderCalendar() {
+      const btnWeek = document.getElementById('btnViewWeek');
+      const btnDay = document.getElementById('btnViewDay');
+      const activeCls = 'px-3 py-1.5 rounded-lg bg-white dark:bg-surface-900 shadow-xs text-slate-900 dark:text-white transition-all';
+      const idleCls = 'px-3 py-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all';
+      btnWeek.className = state.calendarMode === 'week' ? activeCls : idleCls;
+      btnDay.className = state.calendarMode === 'day' ? activeCls : idleCls;
+
+      const weekDates = getWeekDates(state.anchorDate);
+      const visibleDates = state.calendarMode === 'week' ? weekDates : [state.anchorDate];
+
+      // Заголовок диапазона
+      const firstD = parseISODate(weekDates[0]);
+      const lastD = parseISODate(weekDates[6]);
+      if (state.calendarMode === 'week') {
+        document.getElementById('calendarRangeLabel').textContent =
+          `${firstD.getDate()} ${MONTHS_RU[firstD.getMonth()]} — ${lastD.getDate()} ${MONTHS_RU[lastD.getMonth()]} ${lastD.getFullYear()}`;
+      } else {
+        const cur = parseISODate(state.anchorDate);
+        document.getElementById('calendarRangeLabel').textContent =
+          `${cur.getDate()} ${MONTHS_RU[cur.getMonth()]} ${cur.getFullYear()}`;
+      }
+
+      // Сумма часов за неделю
+      const weekHours = state.events
+        .filter(e => weekDates.includes(e.date))
+        .reduce((acc, e) => acc + Number(e.duration), 0);
+      document.getElementById('weekHoursSummary').textContent = `${formatHours(weekHours)} за неделю`;
+
+      const grid = document.getElementById('calendarGrid');
+      const colCount = visibleDates.length;
+      const totalHours = END_HOUR - START_HOUR + 1;
+      const totalHeight = totalHours * HOUR_HEIGHT;
+
+      grid.style.minWidth = state.calendarMode === 'week' ? '780px' : '320px';
+
+      // Шапка дней
+      let headerHtml = `<div class="grid border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-surface-900" style="grid-template-columns: 60px repeat(${colCount}, minmax(0, 1fr));">`;
+      headerHtml += `<div class="p-2 text-center text-[11px] text-slate-400 flex items-end justify-center pb-2">Час</div>`;
+      visibleDates.forEach(iso => {
+        const d = parseISODate(iso);
+        const dayIdx = d.getDay() === 0 ? 6 : d.getDay() - 1;
+        const isToday = iso === TODAY_ISO;
+        const dayHrs = state.events.filter(e => e.date === iso).reduce((a, b) => a + Number(b.duration), 0);
+        headerHtml += `
+          <div class="p-2.5 text-center border-l border-slate-200/80 dark:border-slate-800/80 ${isToday ? 'bg-indigo-500/8' : ''}">
+            <div class="text-[11px] font-medium ${isToday ? 'text-indigo-500' : 'text-slate-500 dark:text-slate-400'}">${WEEKDAYS_SHORT[dayIdx]}</div>
+            <div class="mt-0.5 inline-flex items-center justify-center w-7 h-7 rounded-full text-sm font-bold ${isToday ? 'bg-indigo-600 text-white shadow-sm shadow-indigo-500/30' : 'text-slate-800 dark:text-slate-100'}">${d.getDate()}</div>
+            <div class="text-[10px] text-slate-400 mt-0.5">${dayHrs > 0 ? formatHours(dayHrs) : '—'}</div>
+          </div>`;
+      });
+      headerHtml += `</div>`;
+
+      // Тело сетки
+      let bodyHtml = `<div class="grid relative" style="grid-template-columns: 60px repeat(${colCount}, minmax(0, 1fr)); height: ${totalHeight}px;">`;
+
+      // Шкала часов
+      bodyHtml += `<div class="relative border-r border-slate-200/80 dark:border-slate-800/80">`;
+      for (let h = START_HOUR; h <= END_HOUR; h++) {
+        const top = (h - START_HOUR) * HOUR_HEIGHT;
+        bodyHtml += `<div class="absolute right-2 text-[11px] text-slate-400 -translate-y-2 select-none" style="top: ${top}px;">${String(h).padStart(2,'0')}:00</div>`;
+      }
+      bodyHtml += `</div>`;
+
+      // Колонки дней
+      visibleDates.forEach(iso => {
+        const isToday = iso === TODAY_ISO;
+        bodyHtml += `<div class="relative border-l border-slate-200/60 dark:border-slate-800/60 ${isToday ? 'bg-indigo-500/[0.03]' : ''}">`;
+
+        // Пустые часовые слоты для клика
+        for (let h = START_HOUR; h <= END_HOUR; h++) {
+          const top = (h - START_HOUR) * HOUR_HEIGHT;
+          bodyHtml += `
+            <div
+              class="absolute inset-x-0 border-b border-slate-100 dark:border-slate-800/60 hover:bg-indigo-500/8 transition-colors cursor-pointer"
+              style="top: ${top}px; height: ${HOUR_HEIGHT}px;"
+              onclick="openEventModal(null, '${iso}', ${h})"
+              title="Добавить событие на ${String(h).padStart(2,'0')}:00"
+            ></div>`;
+        }
+
+        // События этого дня
+        const dayEvents = state.events.filter(e => e.date === iso);
+        dayEvents.forEach(ev => {
+          const cat = CATEGORIES[ev.category] || CATEGORIES.work;
+          const top = (Number(ev.start) - START_HOUR) * HOUR_HEIGHT + 2;
+          const height = Math.max(Number(ev.duration) * HOUR_HEIGHT - 4, 24);
+          const isConfirmed = ev.status === 'confirmed';
+
+          const styleClass = isConfirmed
+            ? `${cat.solid} text-white border border-white/10 shadow-sm`
+            : `event-planned ${cat.bg} ${cat.text} border border-dashed ${cat.border}`;
+
+          bodyHtml += `
+            <div
+              class="absolute left-1 right-1 rounded-xl px-2 py-1 overflow-hidden cursor-pointer transition-transform hover:scale-[1.01] hover:z-10 ${styleClass}"
+              style="top: ${top}px; height: ${height}px;"
+              onclick="event.stopPropagation(); openEventModal('${ev.id}')"
+              title="${escapeHtml(ev.title)} (${isConfirmed ? 'Подтверждено' : 'Запланировано'})"
+            >
+              <div class="flex items-start justify-between gap-1">
+                <div class="font-semibold text-[11px] leading-tight truncate">${escapeHtml(ev.title)}</div>
+                ${isConfirmed ? `<span class="shrink-0 w-3.5 h-3.5 rounded-full bg-white/25 flex items-center justify-center text-[9px] font-bold">✓</span>` : ''}
+              </div>
+              ${height >= 36 ? `<div class="text-[10px] opacity-85 mt-0.5 truncate">${formatTime(Number(ev.start))} – ${formatTime(Number(ev.start) + Number(ev.duration))} · ${formatHours(Number(ev.duration))}</div>` : ''}
+            </div>`;
+        });
+
+        bodyHtml += `</div>`;
+      });
+
+      bodyHtml += `</div>`;
+      grid.innerHTML = headerHtml + bodyHtml;
+    }
+
+    // Модалка событий
+    function populateSelects() {
+      const catOptions = Object.values(CATEGORIES).map(c => `<option value="${c.id}">${c.label}</option>`).join('');
+      document.getElementById('eventCategory').innerHTML = catOptions;
+      document.getElementById('taskCategory').innerHTML = catOptions;
+      document.getElementById('goalCategory').innerHTML = catOptions;
+
+      let timeOptions = '';
+      for (let h = START_HOUR; h <= END_HOUR; h++) {
+        timeOptions += `<option value="${h}">${String(h).padStart(2,'0')}:00</option>`;
+        if (h < END_HOUR) timeOptions += `<option value="${h + 0.5}">${String(h).padStart(2,'0')}:30</option>`;
+      }
+      document.getElementById('eventStart').innerHTML = timeOptions;
+    }
+
+    function openEventModal(eventId = null, defaultDate = null, defaultStart = 10) {
+      const modal = document.getElementById('eventModal');
+      const titleEl = document.getElementById('eventModalTitle');
+      const delBtn = document.getElementById('btnDeleteEvent');
+
+      if (eventId) {
+        const ev = state.events.find(e => e.id === eventId);
+        if (!ev) return;
+        titleEl.textContent = 'Редактировать событие';
+        document.getElementById('eventId').value = ev.id;
+        document.getElementById('eventTitle').value = ev.title;
+        document.getElementById('eventDate').value = ev.date;
+        document.getElementById('eventCategory').value = ev.category;
+        document.getElementById('eventStart').value = String(ev.start);
+        document.getElementById('eventDuration').value = String(ev.duration);
+        document.querySelector(`input[name="eventStatus"][value="${ev.status}"]`).checked = true;
+        delBtn.classList.remove('hidden');
+      } else {
+        titleEl.textContent = 'Новое событие';
+        document.getElementById('eventId').value = '';
+        document.getElementById('eventTitle').value = '';
+        document.getElementById('eventDate').value = defaultDate || state.anchorDate;
+        document.getElementById('eventCategory').value = 'work';
+        document.getElementById('eventStart').value = String(defaultStart);
+        document.getElementById('eventDuration').value = '1';
+        document.querySelector('input[name="eventStatus"][value="planned"]').checked = true;
+        delBtn.classList.add('hidden');
+      }
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      setTimeout(() => document.getElementById('eventTitle').focus(), 50);
+    }
+
+    function closeEventModal() {
+      const modal = document.getElementById('eventModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function saveEvent(e) {
+      e.preventDefault();
+      const id = document.getElementById('eventId').value;
+      const payload = {
+        id: id || 'e_' + Date.now(),
+        title: document.getElementById('eventTitle').value.trim(),
+        date: document.getElementById('eventDate').value,
+        category: document.getElementById('eventCategory').value,
+        start: Number(document.getElementById('eventStart').value),
+        duration: Number(document.getElementById('eventDuration').value),
+        status: document.querySelector('input[name="eventStatus"]:checked').value,
+      };
+
+      if (id) {
+        const idx = state.events.findIndex(x => x.id === id);
+        if (idx !== -1) state.events[idx] = payload;
+        showToast('Событие обновлено');
+      } else {
+        state.events.push(payload);
+        showToast('Событие добавлено в календарь');
+      }
+      saveState();
+      closeEventModal();
+      renderAll();
+    }
+
+    function deleteEvent() {
+      const id = document.getElementById('eventId').value;
+      if (!id) return;
+      state.events = state.events.filter(x => x.id !== id);
+      saveState();
+      closeEventModal();
+      renderAll();
+      showToast('Событие удалено');
+    }
+
+    // ==================== 2. КАРТА ЦЕЛЕЙ ====================
+    function renderGoals() {
+      const missionEl = document.getElementById('missionText');
+      if (missionEl) missionEl.textContent = state.mission || 'Нажмите карандаш справа, чтобы сформулировать личную миссию.';
+
+      const wrap = document.getElementById('goalsTree');
+      if (!wrap) return;
+      const goals = state.goals || [];
+      if (goals.length === 0) {
+        wrap.innerHTML = `<div class="col-span-full text-center py-12 text-sm text-slate-400 border border-dashed border-slate-300 dark:border-slate-700 rounded-2xl">Добавьте первую годовую цель</div>`;
+        return;
+      }
+
+      wrap.innerHTML = goals.map(g => {
+        const cat = CATEGORIES[g.category] || CATEGORIES.work;
+        const subs = g.subgoals || [];
+        const doneCount = subs.filter(s => s.done).length;
+        const pct = subs.length > 0 ? Math.round((doneCount / subs.length) * 100) : 0;
+        return `
+          <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm flex flex-col gap-3">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[10px] font-medium ${cat.bg} ${cat.text}">
+                  <span class="w-1.5 h-1.5 rounded-full ${cat.dot}"></span>
+                  ${cat.label}
+                </span>
+                <h3 class="font-semibold text-sm sm:text-base mt-1.5">${escapeHtml(g.title)}</h3>
+              </div>
+              <button onclick="deleteGoalBranch('${g.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-500/10" title="Удалить ветку">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+
+            <div class="space-y-1">
+              <div class="flex justify-between text-[11px] text-slate-500 dark:text-slate-400">
+                <span>Прогресс: ${doneCount} из ${subs.length}</span>
+                <span class="font-semibold">${pct}%</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-slate-100 dark:bg-surface-800 overflow-hidden">
+                <div class="h-full rounded-full ${cat.dot} transition-all duration-300" style="width: ${pct}%;"></div>
+              </div>
+            </div>
+
+            <div class="space-y-2 border-l-2 border-slate-200 dark:border-slate-700 pl-3 ml-1">
+              ${subs.map(s => `
+                <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-surface-850 border border-slate-200/70 dark:border-slate-800 space-y-2">
+                  <div class="flex items-start gap-2">
+                    <button onclick="toggleSubgoal('${g.id}', '${s.id}')" class="mt-0.5 w-4 h-4 rounded shrink-0 border flex items-center justify-center ${s.done ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-slate-300 dark:border-slate-600'}">
+                      ${s.done ? '<span class="text-[9px] font-bold">✓</span>' : ''}
+                    </button>
+                    <span class="text-xs leading-snug flex-1 ${s.done ? 'line-through text-slate-400' : ''}">${escapeHtml(s.title)}</span>
+                    <button onclick="deleteSubgoal('${g.id}', '${s.id}')" class="text-slate-400 hover:text-rose-500" title="Удалить">
+                      <i data-lucide="x" class="w-3 h-3"></i>
+                    </button>
+                  </div>
+                  <div class="flex items-center justify-end gap-1.5">
+                    <button onclick="pushSubgoalToKanban('${g.id}', '${s.id}', 'week')" class="px-2 py-1 rounded-lg text-[10px] font-medium bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 hover:bg-indigo-500/20">
+                      → На неделю
+                    </button>
+                    <button onclick="pushSubgoalToKanban('${g.id}', '${s.id}', 'today')" class="px-2 py-1 rounded-lg text-[10px] font-medium bg-amber-500/10 text-amber-600 dark:text-amber-300 hover:bg-amber-500/20">
+                      → Сегодня
+                    </button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+
+            <button onclick="openGoalModal('${g.id}')" class="mt-auto w-full flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-medium border border-dashed border-slate-300 dark:border-slate-700 text-slate-500 hover:text-indigo-500 hover:border-indigo-500/50 transition-colors">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+              <span>Добавить подцель</span>
+            </button>
+          </div>`;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    function openGoalModal(parentId = '') {
+      document.getElementById('goalParentId').value = parentId;
+      document.getElementById('goalTitle').value = '';
+      document.getElementById('goalModalTitle').textContent = parentId ? 'Новая подцель / задача' : 'Новая ветка цели';
+      document.getElementById('goalCategoryWrap').classList.toggle('hidden', !!parentId);
+      const m = document.getElementById('goalModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+      setTimeout(() => document.getElementById('goalTitle').focus(), 50);
+    }
+
+    function closeGoalModal() {
+      const m = document.getElementById('goalModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function saveGoal(e) {
+      e.preventDefault();
+      const parentId = document.getElementById('goalParentId').value;
+      const title = document.getElementById('goalTitle').value.trim();
+      if (!title) return;
+      state.goals = state.goals || [];
+
+      if (parentId) {
+        const g = state.goals.find(x => x.id === parentId);
+        if (g) {
+          g.subgoals = g.subgoals || [];
+          g.subgoals.push({ id: 'sg_' + Date.now(), title, done: false });
+          showToast('Подцель добавлена');
+        }
+      } else {
+        const category = document.getElementById('goalCategory').value;
+        state.goals.push({ id: 'g_' + Date.now(), title, category, subgoals: [] });
+        showToast('Ветка цели добавлена');
+      }
+      saveState();
+      closeGoalModal();
+      renderGoals();
+    }
+
+    function toggleSubgoal(goalId, subId) {
+      const g = (state.goals || []).find(x => x.id === goalId);
+      const s = g && (g.subgoals || []).find(x => x.id === subId);
+      if (!s) return;
+      s.done = !s.done;
+      saveState();
+      renderGoals();
+    }
+
+    function deleteSubgoal(goalId, subId) {
+      const g = (state.goals || []).find(x => x.id === goalId);
+      if (!g) return;
+      g.subgoals = (g.subgoals || []).filter(x => x.id !== subId);
+      saveState();
+      renderGoals();
+    }
+
+    function deleteGoalBranch(goalId) {
+      state.goals = (state.goals || []).filter(x => x.id !== goalId);
+      saveState();
+      renderGoals();
+      showToast('Ветка цели удалена');
+    }
+
+    function pushSubgoalToKanban(goalId, subId, colId) {
+      const g = (state.goals || []).find(x => x.id === goalId);
+      const s = g && (g.subgoals || []).find(x => x.id === subId);
+      if (!s) return;
+      state.tasks.unshift({
+        id: 't_' + Date.now(),
+        title: s.title,
+        category: g.category || 'work',
+        priority: colId === 'today' ? 'high' : 'medium',
+        column: colId,
+      });
+      saveState();
+      renderSidebarMeta();
+      renderKanban();
+      showToast(`Отправлено в Канбан: «${colId === 'today' ? 'Сегодня' : 'На этой неделе'}»`);
+    }
+
+    function editMission() {
+      const next = prompt('Сформулируйте вашу личную миссию:', state.mission || '');
+      if (next !== null && next.trim() !== '') {
+        state.mission = next.trim();
+        saveState();
+        renderGoals();
+        showToast('Миссия обновлена');
+      }
+    }
+
+    // ==================== 3. РЕНДЕР КАНБАНА ====================
+    function renderKanban() {
+      const board = document.getElementById('kanbanBoard');
+      if (!board) return;
+
+      const priorityMeta = {
+        high:   { label: 'Высокий', cls: 'bg-rose-500/15 text-rose-500' },
+        medium: { label: 'Средний', cls: 'bg-amber-500/15 text-amber-500' },
+        low:    { label: 'Низкий',  cls: 'bg-slate-500/15 text-slate-400' },
+      };
+
+      board.innerHTML = KANBAN_COLUMNS.map((col, colIdx) => {
+        const tasks = state.tasks.filter(t => t.column === col.id);
+        return `
+          <div
+            class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 shadow-sm flex flex-col gap-3 min-h-[260px]"
+            ondragover="allowDrop(event)"
+            ondragleave="leaveDrop(event)"
+            ondrop="dropTask(event, '${col.id}')"
+          >
+            <div class="flex items-center justify-between px-1">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full ${col.accent}"></span>
+                <h3 class="font-semibold text-sm">${col.title}</h3>
+              </div>
+              <span class="text-xs px-2 py-0.5 rounded-full bg-slate-100 dark:bg-surface-800 text-slate-500 dark:text-slate-400 font-medium">${tasks.length}</span>
+            </div>
+
+            <div class="space-y-2.5 flex-1">
+              ${tasks.length === 0 ? `<div class="text-center py-8 text-xs text-slate-400 border border-dashed border-slate-200 dark:border-slate-800 rounded-xl">Перетащите задачу сюда</div>` : ''}
+              ${tasks.map(t => {
+                const cat = CATEGORIES[t.category] || CATEGORIES.work;
+                const prio = priorityMeta[t.priority] || priorityMeta.medium;
+                const prevCol = colIdx > 0 ? KANBAN_COLUMNS[colIdx - 1].id : null;
+                const nextCol = colIdx < KANBAN_COLUMNS.length - 1 ? KANBAN_COLUMNS[colIdx + 1].id : null;
+                return `
+                  <div
+                    draggable="true"
+                    ondragstart="dragStart(event, '${t.id}')"
+                    ondragend="dragEnd(event)"
+                    class="p-3 rounded-xl bg-slate-50 dark:bg-surface-850 border border-slate-200/80 dark:border-slate-800 hover:border-indigo-500/40 cursor-grab active:cursor-grabbing space-y-2.5 transition-all"
+                  >
+                    <div class="flex items-center justify-between gap-2 flex-wrap">
+                      <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-medium ${cat.bg} ${cat.text}">
+                        <span class="w-1.5 h-1.5 rounded-full ${cat.dot}"></span>
+                        ${cat.label}
+                      </span>
+                      <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold ${prio.cls}">${prio.label}</span>
+                    </div>
+                    <div class="text-xs sm:text-sm font-medium leading-snug ${col.id === 'done' ? 'line-through text-slate-400' : ''}">${escapeHtml(t.title)}</div>
+                    <div class="flex items-center justify-between pt-1 border-t border-slate-200/60 dark:border-slate-800">
+                      <div class="flex items-center gap-1">
+                        <button ${prevCol ? '' : 'disabled'} onclick="moveTask('${t.id}', '${prevCol || ''}')" class="px-2 py-1 rounded-lg text-[11px] bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-surface-800 disabled:opacity-30 disabled:pointer-events-none" title="Влево">←</button>
+                        <button ${nextCol ? '' : 'disabled'} onclick="moveTask('${t.id}', '${nextCol || ''}')" class="px-2 py-1 rounded-lg text-[11px] bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-surface-800 disabled:opacity-30 disabled:pointer-events-none" title="Вправо">→</button>
+                      </div>
+                      <button onclick="deleteTask('${t.id}')" class="p-1 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-500/10" title="Удалить">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                      </button>
+                    </div>
+                  </div>`;
+              }).join('')}
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function openTaskModal() {
+      document.getElementById('taskTitle').value = '';
+      document.getElementById('taskCategory').value = 'work';
+      document.getElementById('taskPriority').value = 'medium';
+      document.getElementById('taskColumn').value = 'today';
+      const m = document.getElementById('taskModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+      setTimeout(() => document.getElementById('taskTitle').focus(), 50);
+    }
+
+    function closeTaskModal() {
+      const m = document.getElementById('taskModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function saveTask(e) {
+      e.preventDefault();
+      const title = document.getElementById('taskTitle').value.trim();
+      if (!title) return;
+      state.tasks.unshift({
+        id: 't_' + Date.now(),
+        title,
+        category: document.getElementById('taskCategory').value,
+        priority: document.getElementById('taskPriority').value,
+        column: document.getElementById('taskColumn').value,
+      });
+      saveState();
+      closeTaskModal();
+      renderAll();
+      showToast('Задача добавлена');
+    }
+
+    function moveTask(taskId, colId) {
+      if (!colId) return;
+      const t = state.tasks.find(x => x.id === taskId);
+      if (!t) return;
+      t.column = colId;
+      saveState();
+      renderAll();
+    }
+
+    function deleteTask(taskId) {
+      state.tasks = state.tasks.filter(x => x.id !== taskId);
+      saveState();
+      renderAll();
+      showToast('Задача удалена');
+    }
+
+    function dragStart(e, taskId) {
+      draggedTaskId = taskId;
+      e.dataTransfer.effectAllowed = 'move';
+      e.currentTarget.classList.add('opacity-50');
+    }
+
+    function dragEnd(e) {
+      e.currentTarget.classList.remove('opacity-50');
+      document.querySelectorAll('.kanban-drop-active').forEach(el => el.classList.remove('kanban-drop-active'));
+    }
+
+    function allowDrop(e) {
+      e.preventDefault();
+      e.currentTarget.classList.add('kanban-drop-active');
+    }
+
+    function leaveDrop(e) {
+      e.currentTarget.classList.remove('kanban-drop-active');
+    }
+
+    function dropTask(e, colId) {
+      e.preventDefault();
+      e.currentTarget.classList.remove('kanban-drop-active');
+      if (draggedTaskId) {
+        moveTask(draggedTaskId, colId);
+        draggedTaskId = null;
+      }
+    }
+
+    // ==================== 4. ПРИВЫЧКИ ====================
+    function calcHabitStreak(logs) {
+      let streak = 0;
+      let cur = TODAY_ISO;
+      if (!logs[cur]) cur = addDays(cur, -1);
+      while (logs[cur]) {
+        streak++;
+        cur = addDays(cur, -1);
+      }
+      return streak;
+    }
+
+    function renderHabits() {
+      const weekDates = getWeekDates(TODAY_ISO);
+      const firstD = parseISODate(weekDates[0]);
+      const lastD = parseISODate(weekDates[6]);
+      document.getElementById('habitsWeekLabel').textContent =
+        `Неделя ${firstD.getDate()} ${MONTHS_RU[firstD.getMonth()]} — ${lastD.getDate()} ${MONTHS_RU[lastD.getMonth()]} ${lastD.getFullYear()}`;
+
+      document.getElementById('habitsThead').innerHTML = `
+        <tr class="border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-surface-900 text-xs text-slate-500 dark:text-slate-400">
+          <th class="py-3 px-4 font-semibold">Привычка</th>
+          ${weekDates.map((iso, i) => {
+            const d = parseISODate(iso);
+            const isToday = iso === TODAY_ISO;
+            return `<th class="py-3 px-2 text-center font-medium ${isToday ? 'text-indigo-500' : ''}">
+              <div>${WEEKDAYS_SHORT[i]}</div>
+              <div class="text-[11px] opacity-75">${d.getDate()}</div>
+            </th>`;
+          }).join('')}
+          <th class="py-3 px-3 text-center font-semibold">Серия</th>
+          <th class="py-3 px-3 text-center font-semibold">% за нед.</th>
+          <th class="py-3 px-3 w-10"></th>
+        </tr>`;
+
+      const tbody = document.getElementById('habitsTbody');
+      if (state.habits.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="11" class="text-center py-10 text-sm text-slate-400">Добавьте первую привычку выше</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = state.habits.map(h => {
+        const logs = h.logs || {};
+        const doneCount = weekDates.filter(d => logs[d]).length;
+        const pct = Math.round((doneCount / 7) * 100);
+        const streak = calcHabitStreak(logs);
+        return `
+          <tr class="hover:bg-slate-50/60 dark:hover:bg-surface-850/60 transition-colors">
+            <td class="py-3.5 px-4 text-sm font-medium">${escapeHtml(h.name)}</td>
+            ${weekDates.map(iso => {
+              const checked = !!logs[iso];
+              return `
+                <td class="py-3 px-2 text-center">
+                  <button
+                    onclick="toggleHabitDay('${h.id}', '${iso}')"
+                    class="w-7 h-7 rounded-lg inline-flex items-center justify-center border transition-all ${checked ? 'bg-emerald-500 border-emerald-500 text-white shadow-xs shadow-emerald-500/30' : 'border-slate-300 dark:border-slate-700 hover:border-indigo-500'}"
+                    aria-label="Отметить"
+                  >
+                    ${checked ? '<span class="text-xs font-bold">✓</span>' : ''}
+                  </button>
+                </td>`;
+            }).join('')}
+            <td class="py-3 px-3 text-center">
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold ${streak > 0 ? 'bg-amber-500/15 text-amber-500' : 'bg-slate-100 dark:bg-surface-800 text-slate-400'}">
+                ${streak} дн.
+              </span>
+            </td>
+            <td class="py-3 px-3 text-center text-xs font-semibold text-slate-600 dark:text-slate-300">${pct}%</td>
+            <td class="py-3 px-3 text-right">
+              <button onclick="deleteHabit('${h.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-500/10" title="Удалить">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              </button>
+            </td>
+          </tr>`;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    function toggleHabitDay(habitId, iso) {
+      const h = state.habits.find(x => x.id === habitId);
+      if (!h) return;
+      h.logs = h.logs || {};
+      h.logs[iso] = !h.logs[iso];
+      saveState();
+      renderAll();
+    }
+
+    function addHabitFromInput(e) {
+      e.preventDefault();
+      const input = document.getElementById('newHabitInput');
+      const name = input.value.trim();
+      if (!name) return;
+      state.habits.push({ id: 'h_' + Date.now(), name, logs: {} });
+      input.value = '';
+      saveState();
+      renderAll();
+      showToast('Привычка добавлена');
+    }
+
+    function deleteHabit(id) {
+      state.habits = state.habits.filter(x => x.id !== id);
+      saveState();
+      renderAll();
+      showToast('Привычка удалена');
+    }
+
+    // ==================== 4. ТЕПЛОВАЯ КАРТА И БЮДЖЕТЫ ====================
+    function renderHeatmapAndBudgets() {
+      // Сетка с Пн 30 ноя 2026 по Вс 3 янв 2027 (5 полных недель = 35 дней)
+      const startIso = '2026-11-30';
+      const grid = document.getElementById('heatmapGrid');
+      const cells = [];
+
+      for (let i = 0; i < 35; i++) {
+        const iso = addDays(startIso, i);
+        const d = parseISODate(iso);
+        const isDec = d.getMonth() === 11; // декабрь
+        const isToday = iso === TODAY_ISO;
+        const hours = state.events
+          .filter(e => e.date === iso)
+          .reduce((acc, e) => acc + Number(e.duration), 0);
+        const habitsDone = state.habits.filter(h => h.logs && h.logs[iso]).length;
+
+        let colorCls = 'bg-slate-200 dark:bg-surface-800 text-slate-500 dark:text-slate-400';
+        if (hours > 0 && hours <= 6) {
+          colorCls = 'bg-emerald-500 text-white shadow-xs shadow-emerald-500/20';
+        } else if (hours > 6 && hours <= 8) {
+          colorCls = 'bg-amber-500 text-white shadow-xs shadow-amber-500/20';
+        } else if (hours > 8) {
+          colorCls = 'bg-rose-500 text-white shadow-xs shadow-rose-500/20';
+        }
+
+        const label = `${d.getDate()} ${MONTHS_RU[d.getMonth()]} ${d.getFullYear()}`;
+        cells.push(`
+          <div
+            class="aspect-square min-h-[56px] rounded-xl p-2 flex flex-col justify-between transition-transform hover:scale-[1.03] cursor-pointer ${colorCls} ${isDec ? '' : 'opacity-45'} ${isToday ? 'ring-2 ring-indigo-500 ring-offset-2 dark:ring-offset-surface-900' : ''}"
+            onmouseenter="showHeatmapTooltip(event, '${label}', ${hours}, ${habitsDone}, ${state.habits.length})"
+            onmouseleave="hideHeatmapTooltip()"
+            onclick="state.anchorDate='${iso}'; switchView('calendar');"
+          >
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold">${d.getDate()}</span>
+              ${isToday ? '<span class="w-1.5 h-1.5 rounded-full bg-white"></span>' : ''}
+            </div>
+            <div class="text-[11px] font-semibold opacity-95">${hours > 0 ? formatHours(hours) : '0 ч'}</div>
+          </div>`);
+      }
+      grid.innerHTML = cells.join('');
+
+      // Бюджеты времени за текущую неделю (anchorDate)
+      const weekDates = getWeekDates(TODAY_ISO);
+      const firstD = parseISODate(weekDates[0]);
+      const lastD = parseISODate(weekDates[6]);
+      document.getElementById('budgetWeekLabel').textContent =
+        `Факт из календаря (${firstD.getDate()} ${MONTHS_RU[firstD.getMonth()]} — ${lastD.getDate()} ${MONTHS_RU[lastD.getMonth()]}) против недельной цели`;
+
+      let totalFact = 0;
+      let totalTarget = 0;
+
+      document.getElementById('budgetsList').innerHTML = Object.values(CATEGORIES).map(cat => {
+        const fact = state.events
+          .filter(e => weekDates.includes(e.date) && e.category === cat.id)
+          .reduce((a, b) => a + Number(b.duration), 0);
+        const target = Number(state.budgets[cat.id] || 0);
+        totalFact += fact;
+        totalTarget += target;
+        const pct = target > 0 ? Math.min(Math.round((fact / target) * 100), 100) : 0;
+        const isOver = target > 0 && fact > target;
+
+        return `
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-surface-850 border border-slate-200/70 dark:border-slate-800 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 text-sm font-semibold">
+                <span class="w-2.5 h-2.5 rounded-full ${cat.dot}"></span>
+                <span>${cat.label}</span>
+              </div>
+              <div class="flex items-center gap-1.5 text-xs">
+                <span class="font-bold ${isOver ? 'text-rose-500' : ''}">${formatHours(fact)}</span>
+                <span class="text-slate-400">/</span>
+                <input
+                  type="number"
+                  min="0"
+                  max="80"
+                  step="0.5"
+                  value="${target}"
+                  onchange="updateBudget('${cat.id}', this.value)"
+                  class="w-14 px-1.5 py-0.5 rounded-md text-center bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-700 text-xs font-medium focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                  title="Недельный лимит часов"
+                />
+                <span class="text-slate-400">ч</span>
+              </div>
+            </div>
+            <div class="w-full h-2.5 rounded-full bg-slate-200 dark:bg-surface-800 overflow-hidden">
+              <div class="h-full rounded-full transition-all duration-300 ${isOver ? 'bg-rose-500' : cat.dot}" style="width: ${pct}%;"></div>
+            </div>
+            <div class="flex justify-between text-[11px] text-slate-500 dark:text-slate-400">
+              <span>${isOver ? 'Превышение бюджета' : 'Выполнение бюджета'}</span>
+              <span class="font-medium">${target > 0 ? Math.round((fact / target) * 100) : 0}%</span>
+            </div>
+          </div>`;
+      }).join('');
+
+      document.getElementById('budgetTotalBadge').textContent = `Итого: ${formatHours(totalFact)} / ${formatHours(totalTarget)}`;
+    }
+
+    function updateBudget(catId, val) {
+      state.budgets[catId] = Math.max(0, Number(val) || 0);
+      saveState();
+      renderHeatmapAndBudgets();
+    }
+
+    function showHeatmapTooltip(e, label, hours, habitsDone, habitsTotal) {
+      const tip = document.getElementById('heatmapTooltip');
+      tip.innerHTML = `
+        <div class="font-semibold">${label}</div>
+        <div class="text-slate-300 mt-1">Запланировано: <span class="text-white font-medium">${formatHours(hours)}</span></div>
+        <div class="text-slate-300">Привычки: <span class="text-white font-medium">${habitsDone} из ${habitsTotal}</span></div>
+      `;
+      tip.classList.remove('hidden');
+      tip.style.left = `${Math.min(e.clientX + 12, window.innerWidth - 210)}px`;
+      tip.style.top = `${e.clientY + 12}px`;
+    }
+
+    function hideHeatmapTooltip() {
+      document.getElementById('heatmapTooltip').classList.add('hidden');
+    }
+
+    // ==================== ЭКСПОРТ / ИМПОРТ / СБРОС ====================
+    function exportJSON() {
+      try {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `sura-lite-backup-${TODAY_ISO}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('Бэкап JSON скачан');
+      } catch (e) {
+        showToast('Ошибка экспорта', 'error');
+      }
+    }
+
+    function importJSON(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (!parsed.events || !parsed.tasks || !parsed.habits) {
+            throw new Error('Неверный формат файла');
+          }
+          state = parsed;
+          saveState();
+          applyTheme();
+          renderAll();
+          showToast('Данные успешно импортированы');
+        } catch (err) {
+          showToast('Не удалось прочитать JSON файл', 'error');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    }
+
+    function openResetModal() {
+      const m = document.getElementById('resetModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeResetModal() {
+      const m = document.getElementById('resetModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function confirmResetDemo() {
+      state = createDemoState();
+      saveState();
+      closeResetModal();
+      applyTheme();
+      switchView('calendar');
+      showToast('Демо-данные восстановлены');
+    }
+
+    // ==================== TOAST УВЕДОМЛЕНИЯ ====================
+    function showToast(message, type = 'success') {
+      const wrap = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      el.className = `animate-toast px-4 py-2.5 rounded-xl text-xs font-medium shadow-lg border ${
+        type === 'error'
+          ? 'bg-rose-600 text-white border-rose-500'
+          : 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 border-slate-700 dark:border-slate-200'
+      }`;
+      el.textContent = message;
+      wrap.appendChild(el);
+      setTimeout(() => el.remove(), 2600);
+    }
+
+    // ==================== ОБЩИЙ РЕНДЕР И СТАРТ ====================
+    function renderAll() {
+      renderSidebarMeta();
+      renderCalendar();
+      renderGoals();
+      renderKanban();
+      renderHabits();
+      renderHeatmapAndBudgets();
+      lucide.createIcons();
+    }
+
+    // ==================== ГОЛОСОВОЕ УПРАВЛЕНИЕ (Web Speech API) ====================
+    let recognition = null;
+    let isListening = false;
+
+    function toggleVoiceRecognition() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        showToast('Голосовой ввод не поддерживается этим браузером (используйте Chrome / Edge / Safari)', 'error');
+        return;
+      }
+
+      if (isListening && recognition) {
+        recognition.stop();
+        return;
+      }
+
+      recognition = new SpeechRecognition();
+      recognition.lang = 'ru-RU';
+      recognition.interimResults = true;
+      recognition.maxAlternatives = 1;
+
+      const fab = document.getElementById('voiceFab');
+      const banner = document.getElementById('voiceBanner');
+      const transcriptEl = document.getElementById('voiceTranscript');
+
+      recognition.onstart = () => {
+        isListening = true;
+        fab.classList.add('mic-listening');
+        banner.classList.remove('hidden');
+        transcriptEl.textContent = 'Слушаю...';
+      };
+
+      recognition.onresult = (event) => {
+        let finalText = '';
+        let interimText = '';
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const t = event.results[i][0].transcript;
+          if (event.results[i].isFinal) finalText += t;
+          else interimText += t;
+        }
+        transcriptEl.textContent = (finalText || interimText).trim();
+        if (finalText.trim()) {
+          handleVoiceCommand(finalText.trim());
+        }
+      };
+
+      recognition.onerror = (event) => {
+        if (event.error !== 'no-speech') {
+          showToast(`Ошибка микрофона: ${event.error}`, 'error');
+        }
+      };
+
+      recognition.onend = () => {
+        isListening = false;
+        fab.classList.remove('mic-listening');
+        setTimeout(() => banner.classList.add('hidden'), 1200);
+      };
+
+      try {
+        recognition.start();
+      } catch (err) {
+        console.error('SpeechRecognition start error:', err);
+      }
+    }
+
+    function handleVoiceCommand(rawText) {
+      const text = rawText.toLowerCase().trim();
+
+      // Навигация по разделам
+      if (text.includes('календарь')) {
+        switchView('calendar');
+        showToast('Открыт календарь');
+        return;
+      }
+      if (text.includes('карта целей') || text.includes('открой цели')) {
+        switchView('goals');
+        showToast('Открыта карта целей');
+        return;
+      }
+      if (text.includes('канбан')) {
+        switchView('kanban');
+        showToast('Открыт канбан целей');
+        return;
+      }
+      if (text.includes('привычк')) {
+        switchView('habits');
+        showToast('Открыты привычки');
+        return;
+      }
+      if (text.includes('теплов') || text.includes('бюджет')) {
+        switchView('heatmap');
+        showToast('Открыта тепловая карта');
+        return;
+      }
+
+      // Шаблон Кайдзен-дня
+      if (text.includes('кайдзен') || text.includes('шаблон')) {
+        applyKaizenDayTemplate();
+        switchView('calendar');
+        return;
+      }
+
+      // Добавление задачи: "добавь задачу ..."
+      const taskMatch = rawText.match(/(?:добавь|создай)\s+задач[уа]\s+(.+)/i);
+      if (taskMatch && taskMatch[1]) {
+        const title = taskMatch[1].trim();
+        state.tasks.unshift({
+          id: 't_' + Date.now(),
+          title: title.charAt(0).toUpperCase() + title.slice(1),
+          category: 'work',
+          priority: 'medium',
+          column: 'today',
+        });
+        saveState();
+        switchView('kanban');
+        showToast(`Задача добавлена: «${title}»`);
+        return;
+      }
+
+      // Добавление события: "добавь событие <название> в <HH(:MM)>"
+      const eventMatch = rawText.match(/(?:добавь|создай)\s+событи[ея]\s+(.+?)(?:\s+в\s+(\d{1,2})(?::(\d{2}))?)?$/i);
+      if (eventMatch && eventMatch[1]) {
+        const title = eventMatch[1].trim();
+        const hour = eventMatch[2] ? Math.min(22, Math.max(6, Number(eventMatch[2]))) : 10;
+        const mins = eventMatch[3] && Number(eventMatch[3]) >= 30 ? 0.5 : 0;
+        state.events.push({
+          id: 'e_' + Date.now(),
+          title: title.charAt(0).toUpperCase() + title.slice(1),
+          date: state.anchorDate,
+          start: hour + mins,
+          duration: 1,
+          category: 'work',
+          status: 'planned',
+        });
+        saveState();
+        switchView('calendar');
+        showToast(`Событие добавлено на ${formatTime(hour + mins)}: «${title}»`);
+        return;
+      }
+
+      showToast(`Команда не распознана: «${rawText}»`, 'error');
+    }
+
+    document.querySelectorAll('.nav-btn, .mobile-nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchView(btn.dataset.nav));
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      // Регистрация Service Worker для полноценной установки PWA (без значка Chrome)
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('./sw.js').catch((err) => {
+          console.warn('ServiceWorker registration skipped:', err);
+        });
+      }
+
+      populateSelects();
+      applyTheme();
+      // На узких экранах автоматически включаем режим «День» для удобства
+      if (window.innerWidth < 768) {
+        state.calendarMode = 'day';
+      }
+      switchView(state.activeView || 'calendar');
+      if (initSupabaseFromConfig()) {
+        pullFromCloud(true);
+      }
+    });
+  </script>
+</body>
+</html>
