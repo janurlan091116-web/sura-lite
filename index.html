@@ -1375,17 +1375,62 @@
       showToast(`Команда не распознана: «${rawText}»`, 'error');
     }
 
+    async function handleVoiceCommand(rawText) {
+      const geminiKey = (localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim();
+      if (geminiKey) {
+        const aiHandled = await handleVoiceCommandWithGemini(rawText, geminiKey);
+        if (aiHandled) return;
+      }
+      const text = rawText.toLowerCase().trim();
+      if (text.includes('календарь')) { switchView('calendar'); showToast('Открыт календарь'); return; }
+      if (text.includes('карта целей') || text.includes('открой цели')) { switchView('goals'); showToast('Открыта карта целей'); return; }
+      if (text.includes('канбан')) { switchView('kanban'); showToast('Открыт канбан целей'); return; }
+      if (text.includes('привычк') && (text.includes('открой') || text.includes('покажи'))) { switchView('habits'); showToast('Открыты привычки'); return; }
+      if (text.includes('теплов') || text.includes('бюджет')) { switchView('heatmap'); showToast('Открыта тепловая карта'); return; }
+      if (text.includes('кайдзен') || text.includes('шаблон')) { applyKaizenDayTemplate(); switchView('calendar'); return; }
+
+      // Локальное добавление привычки: "добавь привычку ..."
+      const habitMatch = rawText.match(/(?:добавь|создай|новая)\s+привычк[уаи]\s+(.+)/i);
+      if (habitMatch && habitMatch[1]) {
+        const name = habitMatch[1].trim();
+        state.habits.push({ id: 'h_' + Date.now(), name: name.charAt(0).toUpperCase() + name.slice(1), logs: {} });
+        saveState(); switchView('habits'); showToast(`Привычка добавлена: «${name}»`); return;
+      }
+
+      const taskMatch = rawText.match(/(?:добавь|создай)\s+задач[уа]\s+(.+)/i);
+      if (taskMatch && taskMatch[1]) {
+        const title = taskMatch[1].trim();
+        state.tasks.unshift({ id: 't_' + Date.now(), title: title.charAt(0).toUpperCase() + title.slice(1), category: 'work', priority: 'medium', column: 'today' });
+        saveState(); switchView('kanban'); showToast(`Задача добавлена: «${title}»`); return;
+      }
+
+      const eventMatch = rawText.match(/(?:добавь|создай)\s+событи[ея]\s+(.+?)(?:\s+в\s+(\d{1,2})(?::(\d{2}))?)?$/i);
+      if (eventMatch && eventMatch[1]) {
+        const title = eventMatch[1].trim();
+        const hour = eventMatch[2] ? Math.min(22, Math.max(6, Number(eventMatch[2]))) : 10;
+        const mins = eventMatch[3] && Number(eventMatch[3]) >= 30 ? 0.5 : 0;
+        state.events.push({ id: 'e_' + Date.now(), title: title.charAt(0).toUpperCase() + title.slice(1), date: state.anchorDate, start: hour + mins, duration: 1, category: 'work', status: 'planned' });
+        saveState(); switchView('calendar'); showToast(`Событие добавлено на ${formatTime(hour + mins)}: «${title}»`); return;
+      }
+
+      if (text.includes('привычк')) { switchView('habits'); showToast('Открыты привычки'); return; }
+      showToast(`Команда не распознана: «${rawText}»`, 'error');
+    }
+
     async function handleVoiceCommandWithGemini(rawText, apiKey) {
       const banner = document.getElementById('voiceBanner');
       const transcriptEl = document.getElementById('voiceTranscript');
       if (banner && transcriptEl) { banner.classList.remove('hidden'); transcriptEl.textContent = 'ИИ разбирает команду...'; }
       const systemPrompt = `Ты голосовой ассистент планировщика Sura Lite. Сегодня: ${TODAY_ISO}, текущий выбранный день: ${state.anchorDate}.
+Существующие привычки: ${JSON.stringify(state.habits.map(h => h.name))}.
 Разбери команду пользователя и верни ТОЛЬКО JSON по схеме:
 {
-  "action": "add_events" | "add_tasks" | "navigate" | "kaizen_template" | "unknown",
+  "action": "add_events" | "add_tasks" | "add_habits" | "toggle_habit" | "navigate" | "kaizen_template" | "unknown",
   "view": "calendar" | "goals" | "kanban" | "habits" | "heatmap",
   "events": [{ "title": "string", "date": "YYYY-MM-DD", "start": number (6..22.5), "duration": number (0.5..6), "category": "personal" | "work" | "sport" | "family" | "kaizen" }],
   "tasks": [{ "title": "string", "category": "personal" | "work" | "sport" | "family" | "kaizen", "priority": "high" | "medium" | "low", "column": "month" | "week" | "today" | "done" }],
+  "habits": ["название новой привычки"],
+  "habit_to_toggle": "название или часть названия существующей привычки",
   "reply": "короткий ответ на русском"
 }`;
       try {
@@ -1399,22 +1444,41 @@
         const jsonText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
         if (!jsonText) return false;
         const data = JSON.parse(jsonText);
+
         if (data.action === 'navigate' && data.view) { switchView(data.view); showToast(data.reply || 'Переход выполнен'); return true; }
         if (data.action === 'kaizen_template') { applyKaizenDayTemplate(); switchView('calendar'); return true; }
+
         let changed = false;
+        if (Array.isArray(data.habits) && data.habits.length > 0) {
+          data.habits.forEach((hName, i) => {
+            const clean = String(hName || '').trim();
+            if (clean) state.habits.push({ id: `h_ai_${Date.now()}_${i}`, name: clean.charAt(0).toUpperCase() + clean.slice(1), logs: {} });
+          });
+          changed = true;
+          switchView('habits');
+        }
+        if (data.habit_to_toggle) {
+          const needle = String(data.habit_to_toggle).toLowerCase().trim();
+          const target = state.habits.find(h => h.name.toLowerCase().includes(needle));
+          if (target) {
+            target.logs = target.logs || {};
+            target.logs[TODAY_ISO] = true;
+            changed = true;
+            switchView('habits');
+          }
+        }
         if (Array.isArray(data.events) && data.events.length > 0) {
           data.events.forEach((ev, i) => state.events.push({ id: `e_ai_${Date.now()}_${i}`, title: ev.title || 'Событие', date: ev.date || state.anchorDate, start: Number(ev.start) || 10, duration: Number(ev.duration) || 1, category: CATEGORIES[ev.category] ? ev.category : 'work', status: 'planned' }));
           changed = true; switchView('calendar');
         }
         if (Array.isArray(data.tasks) && data.tasks.length > 0) {
           data.tasks.forEach((t, i) => state.tasks.unshift({ id: `t_ai_${Date.now()}_${i}`, title: t.title || 'Задача', category: CATEGORIES[t.category] ? t.category : 'work', priority: t.priority || 'medium', column: t.column || 'today' }));
-          changed = true; if (!data.events || data.events.length === 0) switchView('kanban');
+          changed = true; if ((!data.events || data.events.length === 0) && (!data.habits || data.habits.length === 0)) switchView('kanban');
         }
         if (changed) { saveState(); renderAll(); showToast(data.reply || 'Готово! Добавлено через ИИ'); return true; }
         return false;
       } catch (err) { console.warn('Gemini voice parse fallback:', err); return false; }
     }
-
     document.addEventListener('DOMContentLoaded', () => {
       document.querySelectorAll('.nav-btn, .mobile-nav-btn').forEach(btn => btn.addEventListener('click', () => switchView(btn.dataset.nav)));
       document.addEventListener('keydown', (e) => {
