@@ -14,7 +14,7 @@
   <link rel="apple-touch-icon" href="./icon-192.png" />
   <link id="pwaManifest" rel="manifest" href="./manifest.json" />
   <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script>
     tailwind.config = {
       darkMode: 'class',
@@ -43,9 +43,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <!-- Lucide Icons -->
-  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://unpkg.com/lucide@1.94.0/dist/umd/lucide.min.js"></script>
   <!-- Supabase JS Client для облачной синхронизации -->
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js"></script>
   <style>
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: transparent; }
@@ -88,6 +88,12 @@
     .mic-listening {
       animation: micPulse 1.3s infinite;
       background: #f43f5e !important;
+    }
+    @media (max-width: 1023px) {
+      .safe-top { padding-top: calc(0.75rem + env(safe-area-inset-top)) !important; }
+      .safe-bottom { padding-bottom: calc(0.375rem + env(safe-area-inset-bottom)) !important; }
+      .voice-fab { top: calc(0.75rem + env(safe-area-inset-top)); }
+      .voice-banner { top: calc(4.5rem + env(safe-area-inset-top)); }
     }
   </style>
 </head>
@@ -165,7 +171,7 @@
     </aside>
 
     <main class="flex-1 flex flex-col min-w-0">
-      <header class="lg:hidden sticky top-0 z-20 flex items-center justify-between px-4 py-3 bg-white/90 dark:bg-surface-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+      <header class="safe-top lg:hidden sticky top-0 z-20 flex items-center justify-between px-4 py-3 bg-white/90 dark:bg-surface-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
         <button onclick="toggleMobileSidebar(true)" class="p-2 -ml-2 rounded-xl hover:bg-slate-100 dark:hover:bg-surface-800" aria-label="Открыть меню">
           <i data-lucide="menu" class="w-5 h-5"></i>
         </button>
@@ -186,7 +192,7 @@
                 <h1 class="text-xl sm:text-2xl font-bold tracking-tight">Календарь по часам</h1>
                 <span id="weekHoursSummary" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 border border-indigo-500/20">0 ч за неделю</span>
               </div>
-              <p id="calendarRangeLabel" class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">Декабрь 2026</p>
+              <p id="calendarRangeLabel" class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5"></p>
             </div>
             <div class="flex items-center gap-2 flex-wrap">
               <div class="inline-flex p-1 rounded-xl bg-slate-200/70 dark:bg-surface-800 text-xs font-medium">
@@ -209,7 +215,7 @@
 
           <div class="flex items-center justify-between flex-wrap gap-2 text-[11px] text-slate-500 dark:text-slate-400">
             <div class="flex items-center gap-4">
-              <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded border border-dashed border-slate-400 bg-slate-400/15"></span>Запланировано (клик для подтверждения)</span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded border border-dashed border-slate-400 bg-slate-400/15"></span>Запланировано (клик для правки)</span>
               <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-indigo-500 flex items-center justify-center text-white text-[8px]">✓</span>Подтверждено</span>
             </div>
             <span class="hidden sm:inline">Нажмите на любой пустой час, чтобы создать тайм-блок</span>
@@ -262,7 +268,7 @@
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h1 class="text-xl sm:text-2xl font-bold tracking-tight">Привычки</h1>
-              <p id="habitsWeekLabel" class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">Неделя 14 – 20 декабря 2026</p>
+              <p id="habitsWeekLabel" class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5"></p>
             </div>
             <form onsubmit="addHabitFromInput(event)" class="flex items-center gap-2 w-full sm:w-auto">
               <input id="newHabitInput" type="text" placeholder="Новая привычка..." class="flex-1 sm:w-64 px-3 py-2 rounded-xl text-xs sm:text-sm bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/50" required />
@@ -290,8 +296,8 @@
           <div class="bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-6 shadow-sm space-y-4">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
-                <h2 class="font-semibold text-base">Карта нагрузки — Декабрь 2026</h2>
-                <p class="text-xs text-slate-500 dark:text-slate-400">Охватывает конец ноября, весь декабрь 2026 и начало января 2027</p>
+                <h2 id="heatmapTitle" class="font-semibold text-base">Карта нагрузки</h2>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Динамическая сетка по текущему месяцу</p>
               </div>
               <div class="flex items-center gap-3 text-[11px] text-slate-500 dark:text-slate-400 flex-wrap">
                 <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded bg-slate-200 dark:bg-surface-800"></span> 0 ч</span>
@@ -313,7 +319,7 @@
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
                 <h2 class="font-semibold text-base">Бюджеты времени на неделю</h2>
-                <p id="budgetWeekLabel" class="text-xs text-slate-500 dark:text-slate-400">Факт из календаря (14 – 20 декабря) против недельной цели</p>
+                <p id="budgetWeekLabel" class="text-xs text-slate-500 dark:text-slate-400"></p>
               </div>
               <div id="budgetTotalBadge" class="text-xs font-medium px-2.5 py-1 rounded-full bg-slate-100 dark:bg-surface-800 text-slate-600 dark:text-slate-300"></div>
             </div>
@@ -453,7 +459,7 @@
   <div id="resetModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
     <div class="animate-modal w-full max-w-sm bg-white dark:bg-surface-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl p-5 space-y-4">
       <h3 class="font-semibold text-base">Сбросить к демо-данным?</h3>
-      <p class="text-xs text-slate-500 dark:text-slate-400">Все ваши текущие события, задачи и привычки будут заменены исходными демонстрационными данными.</p>
+      <p class="text-xs text-slate-500 dark:text-slate-400">Все ваши текущие события, задачи и привычки будут заменены исходными демонстрационными данными. Если подключено облако, данные заменятся и там, и на других устройствах.</p>
       <div class="flex justify-end gap-2">
         <button onclick="closeResetModal()" class="px-3.5 py-2 rounded-xl text-xs font-medium hover:bg-slate-100 dark:hover:bg-surface-800">Отмена</button>
         <button onclick="confirmResetDemo()" class="px-4 py-2 rounded-xl text-xs font-medium bg-rose-600 hover:bg-rose-500 text-white">Сбросить</button>
@@ -482,8 +488,8 @@
           <input id="syncKey" type="password" placeholder="eyJhbGciOi..." class="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-surface-850 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/50" />
         </div>
         <div>
-          <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">ID вашего профиля (одинаковый на всех устройствах)</label>
-          <input id="syncProfileId" type="text" placeholder="nurlan-main" class="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-surface-850 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/50" />
+          <label class="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400 mb-1"><span>Секретный код (одинаковый на всех устройствах)</span><button type="button" onclick="generateProfileCode()" class="text-indigo-500 hover:underline">Создать</button></label>
+          <input id="syncProfileId" type="text" placeholder="не короче 16 символов" autocomplete="off" class="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-surface-850 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/50" />
         </div>
         <div class="pt-2 border-t border-slate-200 dark:border-slate-800">
           <label class="block text-xs font-medium text-indigo-500 dark:text-indigo-400 mb-1">Gemini API Key (для ИИ-распознавания голоса)</label>
@@ -492,8 +498,7 @@
         </div>
         <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
           <div class="flex items-center gap-1.5">
-            <button type="button" onclick="pullFromCloud()" class="px-3 py-2 rounded-xl text-xs font-medium border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-surface-800">↓ Загрузить</button>
-            <button type="button" onclick="pushToCloud(true)" class="px-3 py-2 rounded-xl text-xs font-medium border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-surface-800">↑ Отправить</button>
+            <button type="button" onclick="syncNow(true)" class="px-3 py-2 rounded-xl text-xs font-medium border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-surface-800">Синхронизировать</button>
           </div>
           <div class="flex items-center gap-1.5 ml-auto">
             <button type="button" onclick="disconnectSync()" class="px-3 py-2 rounded-xl text-xs font-medium text-rose-500 hover:bg-rose-500/10">Отключить</button>
@@ -511,9 +516,9 @@
     </div>
   </div>
 
-  <div id="toastContainer" class="fixed bottom-20 lg:bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+  <div id="toastContainer" class="fixed bottom-20 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
-  <nav id="mobileBottomNav" class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-surface-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 px-2 py-1.5 grid grid-cols-5 gap-1">
+  <nav id="mobileBottomNav" class="safe-bottom lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-surface-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 px-2 py-1.5 grid grid-cols-5 gap-1">
     <button data-nav="calendar" class="mobile-nav-btn flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[10px] font-medium transition-colors"><i data-lucide="calendar-clock" class="w-4 h-4"></i><span>Календарь</span></button>
     <button data-nav="goals" class="mobile-nav-btn flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[10px] font-medium transition-colors"><i data-lucide="git-branch" class="w-4 h-4"></i><span>Цели</span></button>
     <button data-nav="kanban" class="mobile-nav-btn flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[10px] font-medium transition-colors"><i data-lucide="kanban-square" class="w-4 h-4"></i><span>Канбан</span></button>
@@ -521,11 +526,11 @@
     <button data-nav="heatmap" class="mobile-nav-btn flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[10px] font-medium transition-colors"><i data-lucide="flame" class="w-4 h-4"></i><span>Карта</span></button>
   </nav>
 
-  <button id="voiceFab" onclick="toggleVoiceRecognition()" class="fixed bottom-20 lg:bottom-6 left-4 lg:left-auto lg:right-6 z-40 w-12 h-12 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg shadow-indigo-500/30 flex items-center justify-center transition-all" title="Голосовое управление (нажмите и скажите команду)" aria-label="Голосовое управление">
+  <button id="voiceFab" onclick="toggleVoiceRecognition()" class="voice-fab fixed right-14 lg:right-6 lg:bottom-6 z-20 lg:z-40 w-9 h-9 lg:w-12 lg:h-12 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg shadow-indigo-500/30 flex items-center justify-center transition-all" title="Голосовое управление (нажмите и скажите команду)" aria-label="Голосовое управление">
     <i data-lucide="mic" class="w-5 h-5"></i>
   </button>
 
-  <div id="voiceBanner" class="fixed bottom-36 lg:bottom-20 left-4 lg:left-auto lg:right-6 z-40 hidden max-w-xs px-3.5 py-2.5 rounded-2xl bg-slate-900/95 text-white text-xs shadow-xl border border-slate-700/80 backdrop-blur-md">
+  <div id="voiceBanner" class="voice-banner fixed right-4 lg:right-20 lg:bottom-6 z-40 hidden max-w-xs px-3.5 py-2.5 rounded-2xl bg-slate-900/95 text-white text-xs shadow-xl border border-slate-700/80 backdrop-blur-md">
     <div class="text-[10px] uppercase tracking-wider text-rose-400 font-semibold flex items-center gap-1.5">
       <span class="w-1.5 h-1.5 rounded-full bg-rose-400 animate-ping"></span>Слушаю команду...
     </div>
@@ -534,7 +539,11 @@
 
   <script>
     const STORAGE_KEY = 'sura_lite_kaizen_v2';
-    const TODAY_ISO = '2026-12-17';
+    function getLocalTodayISO() {
+      const now = new Date();
+      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    }
+    let TODAY_ISO = getLocalTodayISO();
 
     const CATEGORIES = {
       personal: { id: 'personal', label: 'Личное / Саморазвитие', color: '#8b5cf6', bg: 'bg-violet-500/20',  border: 'border-violet-500',  solid: 'bg-violet-600',  text: 'text-violet-600 dark:text-violet-300',  dot: 'bg-violet-500' },
@@ -552,10 +561,14 @@
     ];
 
     const MONTHS_RU = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+    const MONTHS_NOM_RU = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
     const WEEKDAYS_SHORT = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
     const START_HOUR = 6;
     const END_HOUR = 23;
     const HOUR_HEIGHT = 52;
+    const VIEW_IDS = ['calendar', 'goals', 'kanban', 'habits', 'heatmap'];
+    const CONTENT_KEYS = ['mission', 'goals', 'events', 'tasks', 'habits', 'budgets'];
+    const DEFAULT_BUDGETS = { personal: 8, work: 28, sport: 7, family: 12, kaizen: 3.5 };
 
     function createDemoState() {
       return {
@@ -590,80 +603,100 @@
           }
         ],
         events: [
-          { id: 'e1', title: 'Утреннее личное время и спорт', date: '2026-12-14', start: 6.5, duration: 2.5, category: 'sport', status: 'confirmed' },
-          { id: 'e2', title: 'Глубокий фокус (Работа)', date: '2026-12-14', start: 9, duration: 4, category: 'work', status: 'confirmed' },
-          { id: 'e3', title: 'Обед и отдых', date: '2026-12-14', start: 13, duration: 1, category: 'family', status: 'confirmed' },
-          { id: 'e4', title: 'Кайдзен-час (итоги и план)', date: '2026-12-14', start: 21, duration: 0.5, category: 'kaizen', status: 'confirmed' },
-          { id: 'e5', title: 'Личное / Саморазвитие (чтение)', date: '2026-12-15', start: 7, duration: 1.5, category: 'personal', status: 'confirmed' },
-          { id: 'e6', title: 'Разработка модуля аналитики', date: '2026-12-15', start: 9, duration: 3.5, category: 'work', status: 'confirmed' },
-          { id: 'e7', title: 'Семья и отдых', date: '2026-12-15', start: 18, duration: 2.5, category: 'family', status: 'planned' },
-          { id: 'e8', title: 'Кайдзен-час (итоги и план)', date: '2026-12-15', start: 21, duration: 0.5, category: 'kaizen', status: 'confirmed' },
-          { id: 'e9', title: 'Бассейн', date: '2026-12-16', start: 7, duration: 1.5, category: 'sport', status: 'confirmed' },
-          { id: 'e10', title: 'Фокус-блок: архитектура', date: '2026-12-16', start: 9.5, duration: 3, category: 'work', status: 'confirmed' },
-          { id: 'e11', title: 'Кайдзен-час (итоги и план)', date: '2026-12-16', start: 21, duration: 0.5, category: 'kaizen', status: 'confirmed' },
-          { id: 'e12', title: 'Утреннее личное время и спорт', date: '2026-12-17', start: 6.5, duration: 2.5, category: 'sport', status: 'confirmed' },
-          { id: 'e13', title: 'Глубокий фокус (Работа)', date: '2026-12-17', start: 9, duration: 4, category: 'work', status: 'confirmed' },
-          { id: 'e14', title: 'Обед и отдых', date: '2026-12-17', start: 13, duration: 1, category: 'family', status: 'confirmed' },
-          { id: 'e15', title: 'Работа и встречи', date: '2026-12-17', start: 14, duration: 3.5, category: 'work', status: 'planned' },
-          { id: 'e16', title: 'Семья и отдых', date: '2026-12-17', start: 17.5, duration: 3, category: 'family', status: 'planned' },
-          { id: 'e17', title: 'Кайдзен-час (итоги и план)', date: '2026-12-17', start: 21, duration: 0.5, category: 'kaizen', status: 'planned' },
-          { id: 'e18', title: 'Доработка интерфейса', date: '2026-12-18', start: 9.5, duration: 3, category: 'work', status: 'planned' },
-          { id: 'e19', title: 'Личное / Саморазвитие', date: '2026-12-18', start: 15, duration: 1.5, category: 'personal', status: 'planned' },
-          { id: 'e20', title: 'Бассейн / Кардио', date: '2026-12-19', start: 10, duration: 1.5, category: 'sport', status: 'confirmed' },
-          { id: 'e21', title: 'Семья и прогулка', date: '2026-12-19', start: 13, duration: 2.5, category: 'family', status: 'planned' },
-          { id: 'e22', title: 'Отдых и перезагрузка', date: '2026-12-20', start: 11, duration: 3.5, category: 'family', status: 'planned' },
-          { id: 'e23', title: 'Кайдзен-час: план недели', date: '2026-12-20', start: 20, duration: 1, category: 'kaizen', status: 'planned' },
-          { id: 'e24', title: 'Спринт: закрытие задач', date: '2026-12-08', start: 9, duration: 6.5, category: 'work', status: 'confirmed' },
-          { id: 'e25', title: 'Тренировка', date: '2026-12-08', start: 18, duration: 1, category: 'sport', status: 'confirmed' },
-          { id: 'e26', title: 'Перегруз: дедлайн по релизу', date: '2026-12-10', start: 9, duration: 9, category: 'work', status: 'confirmed' },
-          { id: 'e27', title: 'Работа и встречи', date: '2026-12-11', start: 10, duration: 5, category: 'work', status: 'confirmed' },
-          { id: 'e28', title: 'Чтение', date: '2026-12-05', start: 12, duration: 2, category: 'personal', status: 'confirmed' },
-          { id: 'e29', title: 'Рабочий день', date: '2026-12-03', start: 9, duration: 6, category: 'work', status: 'confirmed' },
+          { id: 'e1', title: 'Утреннее личное время и спорт', date: TODAY_ISO, start: 6.5, duration: 2.5, category: 'sport', status: 'confirmed' },
+          { id: 'e2', title: 'Глубокий фокус (Работа)', date: TODAY_ISO, start: 9, duration: 4, category: 'work', status: 'confirmed' },
+          { id: 'e3', title: 'Обед и отдых', date: TODAY_ISO, start: 13, duration: 1, category: 'family', status: 'confirmed' },
+          { id: 'e4', title: 'Работа и встречи', date: TODAY_ISO, start: 14, duration: 3.5, category: 'work', status: 'planned' },
+          { id: 'e5', title: 'Семья и отдых', date: TODAY_ISO, start: 17.5, duration: 3, category: 'family', status: 'planned' },
+          { id: 'e6', title: 'Кайдзен-час (итоги и план)', date: TODAY_ISO, start: 21, duration: 0.5, category: 'kaizen', status: 'planned' },
         ],
         tasks: [
           { id: 't1', title: 'Собрать прототип Кайдзен-планировщика Sura Lite', category: 'work', priority: 'high', column: 'done' },
           { id: 't2', title: 'Подтвердить воскресный блок отдыха в календаре', category: 'family', priority: 'medium', column: 'today' },
           { id: 't3', title: 'Подготовить список целей на Q1 2027', category: 'personal', priority: 'high', column: 'today' },
           { id: 't4', title: 'Обновить абонемент в бассейн', category: 'sport', priority: 'medium', column: 'week' },
-          { id: 't5', title: 'Разобрать заметки и теги за декабрь', category: 'kaizen', priority: 'low', column: 'week' },
+          { id: 't5', title: 'Разобрать заметки и теги за месяц', category: 'kaizen', priority: 'low', column: 'week' },
           { id: 't6', title: 'Пройти модуль по автоматизации и MCP-агентам', category: 'personal', priority: 'high', column: 'month' },
         ],
         habits: [
-          { id: 'h1', name: 'Утреннее личное время и спорт', logs: { '2026-12-14': true, '2026-12-15': false, '2026-12-16': true, '2026-12-17': true } },
-          { id: 'h2', name: 'Чтение / Саморазвитие 30 мин', logs: { '2026-12-13': true, '2026-12-14': true, '2026-12-15': true, '2026-12-16': true, '2026-12-17': true } },
-          { id: 'h3', name: 'Вечерний Кайдзен-час (21:00)', logs: { '2026-12-14': true, '2026-12-15': true, '2026-12-16': true, '2026-12-17': false } },
-          { id: 'h4', name: 'Без телефона за час до сна', logs: { '2026-12-14': true, '2026-12-15': false, '2026-12-16': true } },
+          { id: 'h1', name: 'Утреннее личное время и спорт', logs: { [TODAY_ISO]: true } },
+          { id: 'h2', name: 'Чтение / Саморазвитие 30 мин', logs: { [TODAY_ISO]: true } },
+          { id: 'h3', name: 'Вечерний Кайдзен-час (21:00)', logs: {} },
+          { id: 'h4', name: 'Без телефона за час до сна', logs: {} },
         ],
-        budgets: { personal: 8, work: 28, sport: 7, family: 12, kaizen: 3.5 }
+        budgets: { ...DEFAULT_BUDGETS }
       };
     }
 
     const SYNC_CONFIG_KEY = 'sura_lite_supabase_cfg_v1';
+    const SYNC_BASE_KEY = 'sura_lite_sync_base_v1';
     const GEMINI_KEY_STORAGE = 'sura_lite_gemini_api_key_v1';
     let supabaseClient = null;
     let cloudPushTimer = null;
     let state = loadState();
     let draggedTaskId = null;
 
+    function readSyncBase() { try { return JSON.parse(localStorage.getItem(SYNC_BASE_KEY) || 'null'); } catch (e) { return null; } }
+    function writeSyncBase(profile, data) { try { localStorage.setItem(SYNC_BASE_KEY, JSON.stringify({ profile, data })); } catch (e) { console.error(e); } }
+
+    // Приводит любые данные (старая версия, импорт, облако) к рабочему виду
+    function normalizeState(raw) {
+      const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
+      if (!isObj(raw)) raw = {};
+      const isDate = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
+      const num = (v, def, min, max) => { const n = Number(v); return v === null || v === '' || !Number.isFinite(n) ? def : Math.min(max, Math.max(min, n)); };
+      const list = (arr, prefix) => {
+        const seen = new Set();
+        return (Array.isArray(arr) ? arr : []).filter(isObj).map((x, i) => {
+          let id = String(x.id || `${prefix}_${i}`).replace(/[^\w-]/g, '_');
+          while (seen.has(id)) id += '_2';
+          seen.add(id);
+          return { ...x, id };
+        });
+      };
+      const cat = v => (CATEGORIES[v] ? v : 'work');
+      const budgets = isObj(raw.budgets) ? raw.budgets : {};
+      const logsOf = logs => Object.fromEntries(Object.entries(isObj(logs) ? logs : {}).filter(([d]) => isDate(d)).map(([d, v]) => [d, !!v]));
+      return {
+        theme: raw.theme === 'light' ? 'light' : 'dark',
+        activeView: VIEW_IDS.includes(raw.activeView) ? raw.activeView : 'calendar',
+        calendarMode: raw.calendarMode === 'day' ? 'day' : 'week',
+        anchorDate: isDate(raw.anchorDate) ? raw.anchorDate : TODAY_ISO,
+        mission: typeof raw.mission === 'string' ? raw.mission : '',
+        goals: list(raw.goals, 'g').map(g => ({ ...g, title: String(g.title || 'Цель'), category: cat(g.category), subgoals: list(g.subgoals, 'sg').map(s => ({ ...s, title: String(s.title || 'Подцель'), done: !!s.done })) })),
+        events: list(raw.events, 'e').filter(e => isDate(e.date)).map(e => ({ ...e, title: String(e.title || 'Событие'), start: num(e.start, 10, 0, 23.75), duration: num(e.duration, 1, 0.25, 24), category: cat(e.category), status: e.status === 'confirmed' ? 'confirmed' : 'planned' })),
+        tasks: list(raw.tasks, 't').map(t => ({ ...t, title: String(t.title || 'Задача'), category: cat(t.category), priority: ['high', 'medium', 'low'].includes(t.priority) ? t.priority : 'medium', column: KANBAN_COLUMNS.some(c => c.id === t.column) ? t.column : 'today' })),
+        habits: list(raw.habits, 'h').map(h => ({ ...h, name: String(h.name || 'Привычка'), logs: logsOf(h.logs) })),
+        budgets: Object.fromEntries(Object.keys(CATEGORIES).map(k => [k, num(budgets[k], DEFAULT_BUDGETS[k], 0, 168)])),
+      };
+    }
+
+    function looksLikeState(p) { return !!p && Array.isArray(p.events) && Array.isArray(p.tasks) && Array.isArray(p.habits); }
+
     function loadState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        try {
           const parsed = JSON.parse(raw);
-          if (parsed && Array.isArray(parsed.events) && Array.isArray(parsed.tasks) && Array.isArray(parsed.habits)) return parsed;
-        }
-      } catch (e) { console.error(e); }
+          if (looksLikeState(parsed)) return normalizeState(parsed);
+        } catch (e) { console.error(e); }
+        // Не смогли прочитать — не теряем, а откладываем копию
+        try { localStorage.setItem(STORAGE_KEY + '_corrupt', raw); } catch (e) {}
+      }
       const demo = createDemoState();
-      saveState(demo);
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(demo)); } catch (e) { console.error(e); }
+      writeSyncBase('demo', contentOf(demo));
       return demo;
     }
 
-    function saveState(nextState = state, skipCloud = false) {
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(nextState)); } catch (e) { console.error(e); }
-      if (!skipCloud && supabaseClient) {
-        clearTimeout(cloudPushTimer);
-        cloudPushTimer = setTimeout(() => pushToCloud(false), 700);
-      }
+    // Экран, дата, тема — только на этом устройстве, в облако не уходят
+    function saveUI() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+      catch (e) { console.error(e); showToast('Не удалось сохранить: память браузера переполнена', 'error'); }
+    }
+    function saveState() {
+      saveUI();
+      if (supabaseClient) scheduleSync();
     }
 
     function getSyncConfig() {
@@ -685,28 +718,39 @@
 
     function initSupabaseFromConfig() {
       const cfg = getSyncConfig();
-      if (!cfg || !cfg.url || !cfg.key || !cfg.profileId || !window.supabase) {
+      if (!cfg || !cfg.url || !cfg.key || !cfg.profileId) {
         supabaseClient = null;
-        updateSyncUI('off', 'Статус: работает локально (localStorage)');
+        updateSyncUI('off', 'Статус: работает локально, только на этом устройстве');
+        return false;
+      }
+      if (!window.supabase) {
+        supabaseClient = null;
+        updateSyncUI('error', 'Модуль облака не загрузился: проверьте интернет и откройте приложение снова');
         return false;
       }
       try {
         supabaseClient = window.supabase.createClient(cfg.url, cfg.key);
-        updateSyncUI('ok', `Подключено: профиль «${cfg.profileId}»`);
+        updateSyncUI('syncing', 'Подключение...');
         return true;
       } catch (err) {
         console.error(err);
         supabaseClient = null;
-        updateSyncUI('error', 'Ошибка подключения к Supabase');
+        updateSyncUI('error', 'Ошибка подключения: проверьте URL и ключ');
         return false;
       }
+    }
+
+    function generateProfileCode() {
+      const bytes = crypto.getRandomValues(new Uint8Array(12));
+      document.getElementById('syncProfileId').value = 'sura-' + Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+      showToast('Код создан. Введите такой же на других устройствах');
     }
 
     function openSyncModal() {
       const cfg = getSyncConfig() || {};
       document.getElementById('syncUrl').value = cfg.url || '';
       document.getElementById('syncKey').value = cfg.key || '';
-      document.getElementById('syncProfileId').value = cfg.profileId || 'nurlan-main';
+      document.getElementById('syncProfileId').value = cfg.profileId || '';
       document.getElementById('syncGeminiKey').value = localStorage.getItem(GEMINI_KEY_STORAGE) || '';
       const m = document.getElementById('syncModal');
       m.classList.remove('hidden');
@@ -724,28 +768,24 @@
       e.preventDefault();
       const url = document.getElementById('syncUrl').value.trim();
       const key = document.getElementById('syncKey').value.trim();
-      const profileId = document.getElementById('syncProfileId').value.trim() || 'nurlan-main';
+      const profileId = document.getElementById('syncProfileId').value.trim();
       const geminiKey = document.getElementById('syncGeminiKey').value.trim();
 
       if (geminiKey) localStorage.setItem(GEMINI_KEY_STORAGE, geminiKey);
       else localStorage.removeItem(GEMINI_KEY_STORAGE);
 
-      if (!url || !key) {
-        if (geminiKey) { showToast('Gemini API Key сохранён'); closeSyncModal(); return; }
-        showToast('Заполните URL и Anon Key', 'error');
-        return;
-      }
+      if (!url && !key) { showToast(geminiKey ? 'Gemini API Key сохранён' : 'Настройки сохранены'); closeSyncModal(); return; }
+      if (!url || !key) { showToast('Заполните URL и Anon Key', 'error'); return; }
+      if (profileId.length < 16) { showToast('Секретный код — не короче 16 символов. Нажмите «Создать»', 'error'); return; }
       localStorage.setItem(SYNC_CONFIG_KEY, JSON.stringify({ url, key, profileId }));
-      if (initSupabaseFromConfig()) {
-        await pullFromCloud(true);
-        closeSyncModal();
-      }
+      if (initSupabaseFromConfig() && await syncNow(true)) closeSyncModal();
     }
 
     function disconnectSync() {
       localStorage.removeItem(SYNC_CONFIG_KEY);
       supabaseClient = null;
-      updateSyncUI('off', 'Статус: отключено (работает локально)');
+      clearTimeout(cloudPushTimer);
+      updateSyncUI('off', 'Статус: отключено, работает локально');
       showToast('Облачная синхронизация отключена');
     }
 
@@ -773,53 +813,118 @@
       showToast(`Скачан файл icon-${size}.png`);
     }
 
-    async function pushToCloud(manual = false) {
+    // ---------- Синхронизация ----------
+    // Храним «основу» — данные на момент последней синхронизации. Сравнивая с ней
+    // это устройство и облако, объединяем изменения обеих сторон, а не затираем их.
+    function contentOf(s) { return JSON.parse(JSON.stringify(Object.fromEntries(CONTENT_KEYS.map(k => [k, s[k]])))); }
+
+    function isSame(a, b) {
+      if (a === b) return true;
+      if (!a || !b || typeof a !== 'object' || typeof b !== 'object' || Array.isArray(a) !== Array.isArray(b)) return false;
+      if (Array.isArray(a)) return a.length === b.length && a.every((x, i) => isSame(x, b[i]));
+      return [...new Set([...Object.keys(a), ...Object.keys(b)])].every(k => isSame(a[k], b[k]));
+    }
+
+    function merge3(base, local, remote) {
+      if (isSame(local, remote) || isSame(remote, base)) return local;
+      if (isSame(local, base)) return remote;
+      if (local === undefined) return remote;   // здесь удалено, там изменено — сохраняем
+      if (remote === undefined) return local;
+      if (Array.isArray(local) && Array.isArray(remote)) {
+        const byId = arr => new Map((Array.isArray(arr) ? arr : []).map(x => [x.id, x]));
+        const b = byId(base), l = byId(local), r = byId(remote);
+        return [...new Set([...l.keys(), ...r.keys()])].map(id => merge3(b.get(id), l.get(id), r.get(id))).filter(x => x !== undefined);
+      }
+      if (local && remote && typeof local === 'object' && typeof remote === 'object') {
+        const b = base && typeof base === 'object' ? base : {};
+        const out = {};
+        new Set([...Object.keys(local), ...Object.keys(remote)]).forEach(k => {
+          const v = merge3(b[k], local[k], remote[k]);
+          if (v !== undefined) out[k] = v;
+        });
+        return out;
+      }
+      return base === undefined ? remote : local; // одно поле изменено с двух сторон
+    }
+
+    let syncRunning = false;
+    let syncAgain = false;
+
+    function scheduleSync(delay = 700) {
+      clearTimeout(cloudPushTimer);
+      cloudPushTimer = setTimeout(() => syncNow(false), delay);
+    }
+
+    async function syncNow(manual = false) {
       const cfg = getSyncConfig();
-      if (!supabaseClient || !cfg) { if (manual) showToast('Сначала подключите Supabase', 'error'); return; }
-      updateSyncUI('syncing', 'Сохранение в облако...');
+      const client = supabaseClient;
+      if (!client || !cfg) { if (manual) showToast('Сначала подключите Supabase', 'error'); return false; }
+      if (syncRunning) { syncAgain = true; if (manual) showToast('Синхронизация уже идёт'); return false; }
+      syncRunning = true;
+      syncAgain = false;
+      updateSyncUI('syncing', 'Синхронизация...');
       try {
-        const { error } = await supabaseClient.from('sura_state').upsert({ id: cfg.profileId, data: state, updated_at: new Date().toISOString() }, { onConflict: 'id' });
-        if (error) throw error;
+        const profile = `${cfg.url}|${cfg.profileId}`;
+        let done = false;
+        for (let attempt = 0; attempt < 4 && !done; attempt++) {
+          const got = await client.rpc('sura_get', { p_id: cfg.profileId });
+          if (got.error) throw got.error;
+          if (supabaseClient !== client) return false;
+
+          const saved = readSyncBase();
+          const base = saved && (saved.profile === profile || saved.profile === 'demo') ? saved.data : undefined;
+          const local = contentOf(state);
+          const row = got.data;
+          const remote = row && looksLikeState(row.data) ? contentOf(normalizeState(row.data)) : null;
+          const merged = remote ? contentOf(normalizeState(merge3(base, local, remote))) : local;
+
+          if (!remote || !isSame(merged, row.data)) {
+            // Запишется, только если облако не изменилось с момента чтения
+            const put = await client.rpc('sura_save', { p_id: cfg.profileId, p_data: merged, p_expected: row ? row.updated_at : null });
+            if (put.error) throw put.error;
+            if (supabaseClient !== client) return false;
+            if (!put.data) continue;
+          }
+
+          // Пока ждали сеть, пользователь мог что-то изменить — учитываем и это
+          const current = contentOf(state);
+          const next = merge3(local, current, merged);
+          if (!isSame(next, current)) {
+            Object.assign(state, contentOf(next));
+            saveUI();
+            renderAll();
+          }
+          writeSyncBase(profile, merged);
+          if (!isSame(next, merged)) syncAgain = true;
+          done = true;
+        }
+        if (!done) throw new Error('облако занято другим устройством, попробуйте ещё раз');
         updateSyncUI('ok', `Синхронизировано (${new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })})`);
-        if (manual) showToast('Данные отправлены в облако');
+        if (manual) showToast('Данные синхронизированы');
+        return true;
       } catch (err) {
-        updateSyncUI('error', `Ошибка сохранения: ${err.message}`);
-        if (manual) showToast('Ошибка отправки в Supabase', 'error');
+        const offline = !navigator.onLine || /fetch|load failed|network/i.test(err.message || '');
+        updateSyncUI('error', offline ? 'Нет связи с облаком. Изменения сохранены здесь и отправятся позже' : `Ошибка синхронизации: ${err.message}`);
+        if (manual) showToast(offline ? 'Нет связи с облаком' : `Ошибка синхронизации: ${err.message}`, 'error');
+        return false;
+      } finally {
+        syncRunning = false;
+        if (syncAgain && supabaseClient) scheduleSync();
       }
     }
 
-    async function pullFromCloud(isInitial = false) {
-      const cfg = getSyncConfig();
-      if (!supabaseClient || !cfg) { if (!isInitial) showToast('Сначала подключите Supabase', 'error'); return; }
-      updateSyncUI('syncing', 'Загрузка из облака...');
-      try {
-        const { data, error } = await supabaseClient.from('sura_state').select('data, updated_at').eq('id', cfg.profileId).maybeSingle();
-        if (error) throw error;
-        if (data && data.data && Array.isArray(data.data.events)) {
-          state = data.data;
-          saveState(state, true);
-          applyTheme();
-          renderAll();
-          updateSyncUI('ok', `Загружено (${new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })})`);
-          showToast('Данные синхронизированы из облака');
-        } else if (isInitial) {
-          await pushToCloud(false);
-          showToast('Создана новая облачная запись с вашими данными');
-        } else {
-          showToast('В облаке пока нет данных для этого профиля');
-        }
-      } catch (err) {
-        updateSyncUI('error', `Ошибка загрузки: ${err.message}`);
-        showToast('Ошибка загрузки из Supabase', 'error');
-      }
-    }
 
     function parseISODate(iso) { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d); }
     function toISODate(date) { return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`; }
     function addDays(iso, delta) { const d = parseISODate(iso); d.setDate(d.getDate() + delta); return toISODate(d); }
     function getMonday(iso) { const d = parseISODate(iso); const day = d.getDay(); d.setDate(d.getDate() + (day === 0 ? -6 : 1 - day)); return toISODate(d); }
     function getWeekDates(anchorIso) { const mon = getMonday(anchorIso); return Array.from({ length: 7 }, (_, i) => addDays(mon, i)); }
-    function formatTime(hourFloat) { const h = Math.floor(hourFloat); const m = Math.round((hourFloat - h) * 60); return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`; }
+    function formatTime(hourFloat) {
+      const totalMinutes = Math.round(Number(hourFloat) * 60);
+      const h = ((Math.floor(totalMinutes / 60) % 24) + 24) % 24;
+      const m = ((totalMinutes % 60) + 60) % 60;
+      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+    }
     function formatHours(val) { return Number.isInteger(val) ? `${val} ч` : `${val.toFixed(1)} ч`; }
     function escapeHtml(str) { return String(str).replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s])); }
 
@@ -830,15 +935,16 @@
       if (label) label.textContent = isDark ? 'Тёмная тема' : 'Светлая тема';
     }
 
-    function toggleTheme() { state.theme = state.theme === 'dark' ? 'light' : 'dark'; saveState(); applyTheme(); if (window.lucide) lucide.createIcons(); }
+    function toggleTheme() { state.theme = state.theme === 'dark' ? 'light' : 'dark'; saveUI(); applyTheme(); if (window.lucide) lucide.createIcons(); }
     function toggleMobileSidebar(open) {
       document.getElementById('sidebar').classList.toggle('-translate-x-full', !open);
       document.getElementById('sidebarOverlay').classList.toggle('hidden', !open);
     }
 
     function switchView(viewId) {
+      if (!VIEW_IDS.includes(viewId)) viewId = 'calendar';
       state.activeView = viewId;
-      saveState();
+      saveUI();
       document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
       const activeSection = document.getElementById(`view-${viewId}`);
       if (activeSection) activeSection.classList.remove('hidden');
@@ -872,12 +978,43 @@
       document.getElementById('badgeHabits').textContent = `${totalChecks > 0 ? Math.round((doneChecks / totalChecks) * 100) : 0}%`;
     }
 
-    function setCalendarMode(mode) { state.calendarMode = mode; saveState(); renderCalendar(); }
-    function shiftCalendar(delta) { state.anchorDate = addDays(state.anchorDate, delta * (state.calendarMode === 'week' ? 7 : 1)); saveState(); renderCalendar(); }
-    function goToToday() { state.anchorDate = TODAY_ISO; saveState(); renderCalendar(); }
+    function setCalendarMode(mode) { state.calendarMode = mode; saveUI(); renderCalendar(); }
+    function shiftCalendar(delta) { state.anchorDate = addDays(state.anchorDate, delta * (state.calendarMode === 'week' ? 7 : 1)); saveUI(); renderCalendar(); }
+    function goToToday() { refreshToday(); state.anchorDate = TODAY_ISO; saveUI(); renderCalendar(); }
+
+    // Приложение может быть открыто сутками: следим за сменой даты
+    function refreshToday() {
+      const now = getLocalTodayISO();
+      if (now === TODAY_ISO) return;
+      if (state.anchorDate === TODAY_ISO) state.anchorDate = now;
+      TODAY_ISO = now;
+      saveUI();
+      renderAll();
+    }
+
+    // Раскладывает пересекающиеся события по соседним колонкам
+    function layoutDayEvents(events) {
+      const items = events.map(ev => ({ ev, start: ev.start, end: Math.min(24, ev.start + Math.max(ev.duration, 0.5)), lane: 0, lanes: 1 }))
+        .sort((a, b) => a.start - b.start || b.end - a.end);
+      let cluster = [], clusterEnd = -1;
+      const close = () => { const n = Math.max(0, ...cluster.map(x => x.lane + 1)); cluster.forEach(x => { x.lanes = n; }); cluster = []; };
+      items.forEach(it => {
+        if (it.start >= clusterEnd) { close(); clusterEnd = -1; }
+        const busy = new Set(cluster.filter(x => x.end > it.start).map(x => x.lane));
+        while (busy.has(it.lane)) it.lane++;
+        cluster.push(it);
+        clusterEnd = Math.max(clusterEnd, it.end);
+      });
+      close();
+      return items;
+    }
 
     function applyKaizenDayTemplate() {
       const targetDate = state.anchorDate;
+      const hasExisting = state.events.some(e => e.date === targetDate);
+      if (hasExisting && !confirm(`Заменить все события за ${targetDate} шаблоном Кайдзен-дня?`)) {
+        return;
+      }
       const blocks = [
         { title: 'Утреннее личное время и спорт', start: 6.5, duration: 2.5, category: 'sport', status: 'planned' },
         { title: 'Глубокий фокус (Работа)', start: 9, duration: 4, category: 'work', status: 'planned' },
@@ -910,7 +1047,9 @@
 
       const grid = document.getElementById('calendarGrid');
       const colCount = visibleDates.length;
-      const totalHeight = (END_HOUR - START_HOUR + 1) * HOUR_HEIGHT;
+      const visibleStarts = state.events.filter(e => visibleDates.includes(e.date)).map(e => Math.floor(e.start));
+      const firstHour = Math.min(START_HOUR, ...visibleStarts);
+      const totalHeight = (END_HOUR - firstHour + 1) * HOUR_HEIGHT;
       grid.style.minWidth = state.calendarMode === 'week' ? '780px' : '320px';
 
       let headerHtml = `<div class="grid border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-surface-900" style="grid-template-columns: 60px repeat(${colCount}, minmax(0, 1fr));"><div class="p-2 text-center text-[11px] text-slate-400 flex items-end justify-center pb-2">Час</div>`;
@@ -928,23 +1067,23 @@
       headerHtml += `</div>`;
 
       let bodyHtml = `<div class="grid relative" style="grid-template-columns: 60px repeat(${colCount}, minmax(0, 1fr)); height: ${totalHeight}px;"><div class="relative border-r border-slate-200/80 dark:border-slate-800/80">`;
-      for (let h = START_HOUR; h <= END_HOUR; h++) {
-        bodyHtml += `<div class="absolute right-2 text-[11px] text-slate-400 -translate-y-2 select-none" style="top: ${(h - START_HOUR) * HOUR_HEIGHT}px;">${String(h).padStart(2,'0')}:00</div>`;
+      for (let h = firstHour; h <= END_HOUR; h++) {
+        bodyHtml += `<div class="absolute right-2 text-[11px] text-slate-400 -translate-y-2 select-none" style="top: ${(h - firstHour) * HOUR_HEIGHT}px;">${String(h).padStart(2,'0')}:00</div>`;
       }
       bodyHtml += `</div>`;
 
       visibleDates.forEach(iso => {
         bodyHtml += `<div class="relative border-l border-slate-200/60 dark:border-slate-800/60 ${iso === TODAY_ISO ? 'bg-indigo-500/[0.03]' : ''}">`;
-        for (let h = START_HOUR; h <= END_HOUR; h++) {
-          bodyHtml += `<div class="absolute inset-x-0 border-b border-slate-100 dark:border-slate-800/60 hover:bg-indigo-500/8 transition-colors cursor-pointer" style="top: ${(h - START_HOUR) * HOUR_HEIGHT}px; height: ${HOUR_HEIGHT}px;" onclick="openEventModal(null, '${iso}', ${h})"></div>`;
+        for (let h = firstHour; h <= END_HOUR; h++) {
+          bodyHtml += `<div class="absolute inset-x-0 border-b border-slate-100 dark:border-slate-800/60 hover:bg-indigo-500/8 transition-colors cursor-pointer" style="top: ${(h - firstHour) * HOUR_HEIGHT}px; height: ${HOUR_HEIGHT}px;" onclick="openEventModal(null, '${iso}', ${h})"></div>`;
         }
-        state.events.filter(e => e.date === iso).forEach(ev => {
+        layoutDayEvents(state.events.filter(e => e.date === iso)).forEach(({ ev, lane, lanes }) => {
           const cat = CATEGORIES[ev.category] || CATEGORIES.work;
-          const top = (Number(ev.start) - START_HOUR) * HOUR_HEIGHT + 2;
-          const height = Math.max(Number(ev.duration) * HOUR_HEIGHT - 4, 24);
+          const top = (Number(ev.start) - firstHour) * HOUR_HEIGHT + 2;
+          const height = Math.max(Math.min(Number(ev.duration), 24 - Number(ev.start)) * HOUR_HEIGHT - 4, 22);
           const isConfirmed = ev.status === 'confirmed';
           const cls = isConfirmed ? `${cat.solid} text-white border border-white/10 shadow-sm` : `event-planned ${cat.bg} ${cat.text} border border-dashed ${cat.border}`;
-          bodyHtml += `<div class="absolute left-1 right-1 rounded-xl px-2 py-1 overflow-hidden cursor-pointer transition-transform hover:scale-[1.01] hover:z-10 ${cls}" style="top: ${top}px; height: ${height}px;" onclick="event.stopPropagation(); openEventModal('${ev.id}')">
+          bodyHtml += `<div class="absolute rounded-xl px-2 py-1 overflow-hidden cursor-pointer transition-transform hover:scale-[1.01] hover:z-10 ${cls}" style="top: ${top}px; height: ${height}px; left: calc(${(lane / lanes) * 100}% + 3px); width: calc(${100 / lanes}% - 6px);" onclick="event.stopPropagation(); openEventModal('${ev.id}')">
             <div class="flex items-start justify-between gap-1"><div class="font-semibold text-[11px] leading-tight truncate">${escapeHtml(ev.title)}</div>${isConfirmed ? `<span class="shrink-0 w-3.5 h-3.5 rounded-full bg-white/25 flex items-center justify-center text-[9px] font-bold">✓</span>` : ''}</div>
             ${height >= 36 ? `<div class="text-[10px] opacity-85 mt-0.5 truncate">${formatTime(Number(ev.start))} – ${formatTime(Number(ev.start) + Number(ev.duration))} · ${formatHours(Number(ev.duration))}</div>` : ''}
           </div>`;
@@ -961,11 +1100,25 @@
       document.getElementById('taskCategory').innerHTML = catOptions;
       document.getElementById('goalCategory').innerHTML = catOptions;
       let timeOptions = '';
-      for (let h = START_HOUR; h <= END_HOUR; h++) {
+      for (let h = 0; h <= END_HOUR; h++) {
         timeOptions += `<option value="${h}">${String(h).padStart(2,'0')}:00</option>`;
-        if (h < END_HOUR) timeOptions += `<option value="${h + 0.5}">${String(h).padStart(2,'0')}:30</option>`;
+        timeOptions += `<option value="${h + 0.5}">${String(h).padStart(2,'0')}:30</option>`;
       }
       document.getElementById('eventStart').innerHTML = timeOptions;
+    }
+
+    function ensureSelectOption(selectId, value, label) {
+      const sel = document.getElementById(selectId);
+      if (!sel) return;
+      const valStr = String(value);
+      const exists = Array.from(sel.options).some(opt => opt.value === valStr);
+      if (!exists) {
+        const opt = document.createElement('option');
+        opt.value = valStr;
+        opt.textContent = label;
+        sel.appendChild(opt);
+      }
+      sel.value = valStr;
     }
 
     function openEventModal(eventId = null, defaultDate = null, defaultStart = 10) {
@@ -978,10 +1131,10 @@
         document.getElementById('eventId').value = ev.id;
         document.getElementById('eventTitle').value = ev.title;
         document.getElementById('eventDate').value = ev.date;
-        document.getElementById('eventCategory').value = ev.category;
-        document.getElementById('eventStart').value = String(ev.start);
-        document.getElementById('eventDuration').value = String(ev.duration);
-        document.querySelector(`input[name="eventStatus"][value="${ev.status}"]`).checked = true;
+        document.getElementById('eventCategory').value = CATEGORIES[ev.category] ? ev.category : 'work';
+        ensureSelectOption('eventStart', ev.start, formatTime(Number(ev.start)));
+        ensureSelectOption('eventDuration', ev.duration, formatHours(Number(ev.duration)));
+        document.querySelector(`input[name="eventStatus"][value="${ev.status || 'planned'}"]`).checked = true;
         delBtn.classList.remove('hidden');
       } else {
         document.getElementById('eventModalTitle').textContent = 'Новое событие';
@@ -989,7 +1142,7 @@
         document.getElementById('eventTitle').value = '';
         document.getElementById('eventDate').value = defaultDate || state.anchorDate;
         document.getElementById('eventCategory').value = 'work';
-        document.getElementById('eventStart').value = String(defaultStart);
+        ensureSelectOption('eventStart', defaultStart, formatTime(Number(defaultStart)));
         document.getElementById('eventDuration').value = '1';
         document.querySelector('input[name="eventStatus"][value="planned"]').checked = true;
         delBtn.classList.add('hidden');
@@ -1002,19 +1155,25 @@
 
     function saveEvent(e) {
       e.preventDefault();
+      const title = document.getElementById('eventTitle').value.trim();
+      if (!title) {
+        showToast('Введите название события', 'error');
+        return;
+      }
       const id = document.getElementById('eventId').value;
       const payload = {
         id: id || 'e_' + Date.now(),
-        title: document.getElementById('eventTitle').value.trim(),
+        title,
         date: document.getElementById('eventDate').value,
         category: document.getElementById('eventCategory').value,
         start: Number(document.getElementById('eventStart').value),
-        duration: Number(document.getElementById('eventDuration').value),
+        duration: Math.max(0.25, Number(document.getElementById('eventDuration').value) || 1),
         status: document.querySelector('input[name="eventStatus"]:checked').value,
       };
       if (id) {
         const idx = state.events.findIndex(x => x.id === id);
-        if (idx !== -1) state.events[idx] = payload;
+        if (idx !== -1) state.events[idx] = { ...state.events[idx], ...payload };
+        else state.events.push(payload);
         showToast('Событие обновлено');
       } else {
         state.events.push(payload);
@@ -1025,7 +1184,7 @@
 
     function deleteEvent() {
       const id = document.getElementById('eventId').value;
-      if (!id) return;
+      if (!id || !confirm('Удалить это событие?')) return;
       state.events = state.events.filter(x => x.id !== id);
       saveState(); closeEventModal(); renderAll(); showToast('Событие удалено');
     }
@@ -1093,14 +1252,47 @@
       }
       saveState(); closeGoalModal(); renderAll();
     }
-    function toggleSubgoal(gId, sId) { const g = (state.goals || []).find(x => x.id === gId); const s = g && (g.subgoals || []).find(x => x.id === sId); if (!s) return; s.done = !s.done; saveState(); renderAll(); }
-    function deleteSubgoal(gId, sId) { const g = (state.goals || []).find(x => x.id === gId); if (!g) return; g.subgoals = (g.subgoals || []).filter(x => x.id !== sId); saveState(); renderAll(); }
-    function deleteGoalBranch(gId) { state.goals = (state.goals || []).filter(x => x.id !== gId); saveState(); renderAll(); showToast('Ветка цели удалена'); }
+    function toggleSubgoal(gId, sId) {
+      const g = (state.goals || []).find(x => x.id === gId);
+      const s = g && (g.subgoals || []).find(x => x.id === sId);
+      if (!s) return;
+      s.done = !s.done;
+      const t = state.tasks.find(x => x.sourceSubgoalId === s.id);
+      if (t && s.done) t.column = 'done';
+      else if (t && t.column === 'done') t.column = 'today';
+      saveState(); renderAll();
+    }
+    function deleteSubgoal(gId, sId) {
+      if (!confirm('Удалить эту подцель?')) return;
+      const g = (state.goals || []).find(x => x.id === gId);
+      if (!g) return;
+      g.subgoals = (g.subgoals || []).filter(x => x.id !== sId);
+      saveState(); renderAll();
+    }
+    function deleteGoalBranch(gId) {
+      if (!confirm('Удалить всю ветку цели и её подцели?')) return;
+      state.goals = (state.goals || []).filter(x => x.id !== gId);
+      saveState(); renderAll(); showToast('Ветка цели удалена');
+    }
     function pushSubgoalToKanban(gId, sId, colId) {
       const g = (state.goals || []).find(x => x.id === gId);
       const s = g && (g.subgoals || []).find(x => x.id === sId);
       if (!s) return;
-      state.tasks.unshift({ id: 't_' + Date.now(), title: s.title, category: g.category || 'work', priority: colId === 'today' ? 'high' : 'medium', column: colId });
+      const existing = state.tasks.find(t => t.sourceSubgoalId === s.id);
+      if (existing) {
+        moveTask(existing.id, colId);
+        showToast('Подцель уже в Канбане — перенесена в нужную колонку');
+        return;
+      }
+      state.tasks.unshift({
+        id: 't_' + Date.now(),
+        title: s.title,
+        category: g.category || 'work',
+        priority: colId === 'today' ? 'high' : 'medium',
+        column: colId,
+        sourceGoalId: g.id,
+        sourceSubgoalId: s.id,
+      });
       saveState(); renderAll();
       showToast(`Отправлено в Канбан: «${colId === 'today' ? 'Сегодня' : 'На этой неделе'}»`);
     }
@@ -1161,8 +1353,23 @@
       state.tasks.unshift({ id: 't_' + Date.now(), title, category: document.getElementById('taskCategory').value, priority: document.getElementById('taskPriority').value, column: document.getElementById('taskColumn').value });
       saveState(); closeTaskModal(); renderAll(); showToast('Задача добавлена');
     }
-    function moveTask(taskId, colId) { if (!colId) return; const t = state.tasks.find(x => x.id === taskId); if (!t) return; t.column = colId; saveState(); renderAll(); }
-    function deleteTask(taskId) { state.tasks = state.tasks.filter(x => x.id !== taskId); saveState(); renderAll(); showToast('Задача удалена'); }
+    function moveTask(taskId, colId) {
+      if (!colId) return;
+      const t = state.tasks.find(x => x.id === taskId);
+      if (!t) return;
+      t.column = colId;
+      if (t.sourceGoalId && t.sourceSubgoalId) {
+        const g = (state.goals || []).find(x => x.id === t.sourceGoalId);
+        const s = g && (g.subgoals || []).find(x => x.id === t.sourceSubgoalId);
+        if (s) s.done = (colId === 'done');
+      }
+      saveState(); renderAll();
+    }
+    function deleteTask(taskId) {
+      if (!confirm('Удалить эту задачу?')) return;
+      state.tasks = state.tasks.filter(x => x.id !== taskId);
+      saveState(); renderAll(); showToast('Задача удалена');
+    }
     function dragStart(e, taskId) { draggedTaskId = taskId; e.dataTransfer.effectAllowed = 'move'; e.currentTarget.classList.add('opacity-50'); }
     function dragEnd(e) { e.currentTarget.classList.remove('opacity-50'); document.querySelectorAll('.kanban-drop-active').forEach(el => el.classList.remove('kanban-drop-active')); }
     function allowDrop(e) { e.preventDefault(); e.currentTarget.classList.add('kanban-drop-active'); }
@@ -1203,15 +1410,27 @@
     }
     function toggleHabitDay(id, iso) { const h = state.habits.find(x => x.id === id); if (!h) return; h.logs = h.logs || {}; h.logs[iso] = !h.logs[iso]; saveState(); renderAll(); }
     function addHabitFromInput(e) { e.preventDefault(); const inp = document.getElementById('newHabitInput'); const name = inp.value.trim(); if (!name) return; state.habits.push({ id: 'h_' + Date.now(), name, logs: {} }); inp.value = ''; saveState(); renderAll(); showToast('Привычка добавлена'); }
-    function deleteHabit(id) { state.habits = state.habits.filter(x => x.id !== id); saveState(); renderAll(); showToast('Привычка удалена'); }
+    function deleteHabit(id) {
+      if (!confirm('Удалить эту привычку и всю её историю?')) return;
+      state.habits = state.habits.filter(x => x.id !== id);
+      saveState(); renderAll(); showToast('Привычка удалена');
+    }
 
     function renderHeatmapAndBudgets() {
-      const startIso = '2026-11-30';
+      const todayDate = parseISODate(TODAY_ISO);
+      const currentMonth = todayDate.getMonth();
+      const currentYear = todayDate.getFullYear();
+      document.getElementById('heatmapTitle').textContent = `Карта нагрузки — ${MONTHS_NOM_RU[currentMonth]} ${currentYear}`;
+      const firstOfMonth = toISODate(new Date(currentYear, currentMonth, 1));
+      const startIso = getMonday(firstOfMonth);
+      const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+      const offset = Math.round((parseISODate(firstOfMonth) - parseISODate(startIso)) / 86400000);
+      const cellCount = Math.ceil((offset + daysInMonth) / 7) * 7;
       const cells = [];
-      for (let i = 0; i < 35; i++) {
+      for (let i = 0; i < cellCount; i++) {
         const iso = addDays(startIso, i);
         const d = parseISODate(iso);
-        const isDec = d.getMonth() === 11;
+        const isCurrentMonth = d.getMonth() === currentMonth;
         const isToday = iso === TODAY_ISO;
         const hours = state.events.filter(e => e.date === iso).reduce((a, e) => a + Number(e.duration), 0);
         const habitsDone = state.habits.filter(h => h.logs && h.logs[iso]).length;
@@ -1220,7 +1439,7 @@
         else if (hours > 6 && hours <= 8) colorCls = 'bg-amber-500 text-white shadow-xs shadow-amber-500/20';
         else if (hours > 8) colorCls = 'bg-rose-500 text-white shadow-xs shadow-rose-500/20';
         const label = `${d.getDate()} ${MONTHS_RU[d.getMonth()]} ${d.getFullYear()}`;
-        cells.push(`<div class="aspect-square min-h-[56px] rounded-xl p-2 flex flex-col justify-between transition-transform hover:scale-[1.03] cursor-pointer ${colorCls} ${isDec ? '' : 'opacity-45'} ${isToday ? 'ring-2 ring-indigo-500 ring-offset-2 dark:ring-offset-surface-900' : ''}" onmouseenter="showHeatmapTooltip(event, '${label}', ${hours}, ${habitsDone}, ${state.habits.length})" onmouseleave="hideHeatmapTooltip()" onclick="state.anchorDate='${iso}'; switchView('calendar');">
+        cells.push(`<div class="aspect-square min-h-[56px] rounded-xl p-2 flex flex-col justify-between transition-transform hover:scale-[1.03] cursor-pointer ${colorCls} ${isCurrentMonth ? '' : 'opacity-45'} ${isToday ? 'ring-2 ring-indigo-500 ring-offset-2 dark:ring-offset-surface-900' : ''}" onmouseenter="showHeatmapTooltip(event, '${label}', ${hours}, ${habitsDone}, ${state.habits.length})" onmouseleave="hideHeatmapTooltip()" onclick="state.anchorDate='${iso}'; switchView('calendar');">
           <div class="flex items-center justify-between"><span class="text-xs font-bold">${d.getDate()}</span>${isToday ? '<span class="w-1.5 h-1.5 rounded-full bg-white"></span>' : ''}</div>
           <div class="text-[11px] font-semibold opacity-95">${hours > 0 ? formatHours(hours) : '0 ч'}</div>
         </div>`);
@@ -1269,17 +1488,27 @@
       const reader = new FileReader();
       reader.onload = ev => {
         try {
-          const parsed = JSON.parse(ev.target.result);
-          if (!parsed.events || !parsed.tasks || !parsed.habits) throw new Error('Неверный формат');
-          state = parsed; saveState(); applyTheme(); renderAll(); showToast('Данные успешно импортированы');
-        } catch (err) { showToast('Не удалось прочитать JSON файл', 'error'); }
+          let parsed;
+          try { parsed = JSON.parse(ev.target.result); } catch (err) { throw new Error('это не файл JSON'); }
+          if (!looksLikeState(parsed)) throw new Error('в файле нет списков events, tasks и habits');
+          if (!confirm('Заменить все текущие данные данными из файла?' + (supabaseClient ? ' В облаке они тоже заменятся.' : ''))) return;
+          const { theme, activeView, calendarMode, anchorDate } = state;
+          state = { ...normalizeState(parsed), theme, activeView, calendarMode, anchorDate };
+          saveState(); renderAll();
+          showToast('Данные успешно импортированы');
+        } catch (err) {
+          showToast(`Ошибка импорта: ${err.message}`, 'error');
+        }
       };
       reader.readAsText(file); e.target.value = '';
     }
     function openResetModal() { const m = document.getElementById('resetModal'); m.classList.remove('hidden'); m.classList.add('flex'); }
     function closeResetModal() { const m = document.getElementById('resetModal'); m.classList.add('hidden'); m.classList.remove('flex'); }
     function confirmResetDemo() {
-      state = createDemoState(); saveState(); closeResetModal(); applyTheme(); renderAll(); showToast('Демо-данные восстановлены');
+      const { theme } = state;
+      state = { ...createDemoState(), theme };
+      if (!supabaseClient) writeSyncBase('demo', contentOf(state));
+      saveState(); closeResetModal(); applyTheme(); switchView('calendar'); showToast('Демо-данные восстановлены');
     }
 
     function showToast(message, type = 'success') {
@@ -1343,77 +1572,110 @@
       voiceRecognition.start();
     }
 
-    async function handleVoiceCommand(rawText) {
-      const geminiKey = (localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim();
-      if (geminiKey) {
-        const aiHandled = await handleVoiceCommandWithGemini(rawText, geminiKey);
-        if (aiHandled) return;
-      }
-      const text = rawText.toLowerCase().trim();
-      if (text.includes('календарь')) { switchView('calendar'); showToast('Открыт календарь'); return; }
-      if (text.includes('карта целей') || text.includes('открой цели')) { switchView('goals'); showToast('Открыта карта целей'); return; }
-      if (text.includes('канбан')) { switchView('kanban'); showToast('Открыт канбан целей'); return; }
-      if (text.includes('привычк')) { switchView('habits'); showToast('Открыты привычки'); return; }
-      if (text.includes('теплов') || text.includes('бюджет')) { switchView('heatmap'); showToast('Открыта тепловая карта'); return; }
-      if (text.includes('кайдзен') || text.includes('шаблон')) { applyKaizenDayTemplate(); switchView('calendar'); return; }
+    const WEEKDAY_WORDS = [['воскресенье'], ['понедельник'], ['вторник'], ['среду', 'среда'], ['четверг'], ['пятницу', 'пятница'], ['субботу', 'суббота']];
 
-      const taskMatch = rawText.match(/(?:добавь|создай)\s+задач[уа]\s+(.+)/i);
-      if (taskMatch && taskMatch[1]) {
-        const title = taskMatch[1].trim();
-        state.tasks.unshift({ id: 't_' + Date.now(), title: title.charAt(0).toUpperCase() + title.slice(1), category: 'work', priority: 'medium', column: 'today' });
-        saveState(); switchView('kanban'); showToast(`Задача добавлена: «${title}»`); return;
+    // «ужин завтра в 5 вечера» → { title: 'ужин', date, start }. \b в JS не понимает кириллицу, поэтому границы — пробелы
+    function parseEventPhrase(phrase) {
+      let body = ` ${phrase.replace(/[,!?]/g, ' ').replace(/\.(?=\s|$)/g, ' ')} `.replace(/\s+/g, ' ');
+      let date = null, start = null;
+      const cut = re => { const m = body.match(re); if (m) body = body.replace(m[0], ''); return m; };
+
+      if (cut(/ (?:на )?послезавтра(?= )/i)) date = addDays(TODAY_ISO, 2);
+      else if (cut(/ (?:на )?завтра(?= )/i)) date = addDays(TODAY_ISO, 1);
+      else if (cut(/ (?:на )?сегодня(?= )/i)) date = TODAY_ISO;
+      else {
+        WEEKDAY_WORDS.forEach((words, idx) => {
+          if (date || !cut(new RegExp(` (?:в|во|на) (?:${words.join('|')})(?= )`, 'i'))) return;
+          const delta = (idx - parseISODate(TODAY_ISO).getDay() + 7) % 7;
+          date = addDays(TODAY_ISO, delta || 7);
+        });
       }
 
-      const eventMatch = rawText.match(/(?:добавь|создай)\s+событи[ея]\s+(.+?)(?:\s+в\s+(\d{1,2})(?::(\d{2}))?)?$/i);
-      if (eventMatch && eventMatch[1]) {
-        const title = eventMatch[1].trim();
-        const hour = eventMatch[2] ? Math.min(22, Math.max(6, Number(eventMatch[2]))) : 10;
-        const mins = eventMatch[3] && Number(eventMatch[3]) >= 30 ? 0.5 : 0;
-        state.events.push({ id: 'e_' + Date.now(), title: title.charAt(0).toUpperCase() + title.slice(1), date: state.anchorDate, start: hour + mins, duration: 1, category: 'work', status: 'planned' });
-        saveState(); switchView('calendar'); showToast(`Событие добавлено на ${formatTime(hour + mins)}: «${title}»`); return;
+      let m;
+      if (cut(/ (?:в|на) полдень(?= )/i)) start = 12;
+      else if ((m = cut(/ в час (дня|ночи)(?= )/i))) start = m[1].toLowerCase() === 'дня' ? 13 : 1;
+      else {
+        const re = / (?:в (\d{1,2})(?:[:.](\d{2}))?|(?:на|к) (\d{1,2})[:.](\d{2}))(?: час(?:а|ов)?)?(?: (\d{1,2}) минут[аы]?)?(?: (утра|дня|вечера|ночи))?(?= )/i;
+        const t = body.match(re);
+        if (t) {
+          let h = Number(t[1] || t[3]);
+          const min = Number(t[2] || t[4] || t[5] || 0);
+          const period = (t[6] || '').toLowerCase();
+          if (h <= 23 && min <= 59) {
+            if ((period === 'дня' || period === 'вечера') && h >= 1 && h <= 11) h += 12;
+            if (period === 'ночи' && h === 12) h = 0;
+            start = h + min / 60;
+            body = body.replace(t[0], '');
+          }
+        }
       }
-      showToast(`Команда не распознана: «${rawText}»`, 'error');
+      return { title: body.replace(/\s+/g, ' ').trim(), date, start };
     }
 
     async function handleVoiceCommand(rawText) {
+      refreshToday();
       const geminiKey = (localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim();
       if (geminiKey) {
         const aiHandled = await handleVoiceCommandWithGemini(rawText, geminiKey);
         if (aiHandled) return;
       }
-      const text = rawText.toLowerCase().trim();
-      if (text.includes('календарь')) { switchView('calendar'); showToast('Открыт календарь'); return; }
-      if (text.includes('карта целей') || text.includes('открой цели')) { switchView('goals'); showToast('Открыта карта целей'); return; }
-      if (text.includes('канбан')) { switchView('kanban'); showToast('Открыт канбан целей'); return; }
-      if (text.includes('привычк') && (text.includes('открой') || text.includes('покажи'))) { switchView('habits'); showToast('Открыты привычки'); return; }
-      if (text.includes('теплов') || text.includes('бюджет')) { switchView('heatmap'); showToast('Открыта тепловая карта'); return; }
-      if (text.includes('кайдзен') || text.includes('шаблон')) { applyKaizenDayTemplate(); switchView('calendar'); return; }
+      const phrase = rawText.trim().replace(/[.!?]+$/, '');
+      const text = phrase.toLowerCase();
+      const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 
-      // Локальное добавление привычки: "добавь привычку ..."
-      const habitMatch = rawText.match(/(?:добавь|создай|новая)\s+привычк[уаи]\s+(.+)/i);
-      if (habitMatch && habitMatch[1]) {
-        const name = habitMatch[1].trim();
-        state.habits.push({ id: 'h_' + Date.now(), name: name.charAt(0).toUpperCase() + name.slice(1), logs: {} });
+      // 1. Сначала команды создания
+      const habitMatch = phrase.match(/(?:добавь|создай|новая)\s+(?:новую\s+)?привычк[уаи]\s+(.+)/i);
+      if (habitMatch) {
+        const name = cap(habitMatch[1].trim());
+        state.habits.push({ id: 'h_' + Date.now(), name, logs: {} });
         saveState(); switchView('habits'); showToast(`Привычка добавлена: «${name}»`); return;
       }
 
-      const taskMatch = rawText.match(/(?:добавь|создай)\s+задач[уа]\s+(.+)/i);
-      if (taskMatch && taskMatch[1]) {
-        const title = taskMatch[1].trim();
-        state.tasks.unshift({ id: 't_' + Date.now(), title: title.charAt(0).toUpperCase() + title.slice(1), category: 'work', priority: 'medium', column: 'today' });
+      const taskMatch = phrase.match(/(?:добавь|создай|новая)\s+(?:новую\s+)?задач[уа]\s+(.+)/i);
+      if (taskMatch) {
+        const title = cap(taskMatch[1].trim());
+        state.tasks.unshift({ id: 't_' + Date.now(), title, category: 'work', priority: 'medium', column: 'today' });
         saveState(); switchView('kanban'); showToast(`Задача добавлена: «${title}»`); return;
       }
 
-      const eventMatch = rawText.match(/(?:добавь|создай)\s+событи[ея]\s+(.+?)(?:\s+в\s+(\d{1,2})(?::(\d{2}))?)?$/i);
-      if (eventMatch && eventMatch[1]) {
-        const title = eventMatch[1].trim();
-        const hour = eventMatch[2] ? Math.min(22, Math.max(6, Number(eventMatch[2]))) : 10;
-        const mins = eventMatch[3] && Number(eventMatch[3]) >= 30 ? 0.5 : 0;
-        state.events.push({ id: 'e_' + Date.now(), title: title.charAt(0).toUpperCase() + title.slice(1), date: state.anchorDate, start: hour + mins, duration: 1, category: 'work', status: 'planned' });
-        saveState(); switchView('calendar'); showToast(`Событие добавлено на ${formatTime(hour + mins)}: «${title}»`); return;
+      const eventMatch = phrase.match(/(?:добавь|создай|запланируй|поставь)\s+(?:(?:новое\s+)?(событи[ея])\s+)?(.+)/i);
+      if (eventMatch) {
+        const p = parseEventPhrase(eventMatch[2]);
+        // Без слова «событие» считаем событием, только если названы день или время
+        if (eventMatch[1] || ((p.date || p.start !== null) && p.title)) {
+          const title = cap(p.title || 'Событие');
+          const date = p.date || state.anchorDate;
+          const start = p.start === null ? 10 : p.start;
+          state.events.push({ id: 'e_' + Date.now(), title, date, start, duration: 1, category: 'work', status: 'planned' });
+          state.anchorDate = date;
+          saveState(); switchView('calendar');
+          const d = parseISODate(date);
+          showToast(`Событие: «${title}», ${d.getDate()} ${MONTHS_RU[d.getMonth()]} в ${formatTime(start)}`);
+          return;
+        }
       }
 
+      const markMatch = phrase.match(/отметь\s+привычк[уи]\s+(.+)/i);
+      if (markMatch) {
+        const needle = markMatch[1].trim().toLowerCase();
+        const h = state.habits.find(x => x.name.toLowerCase().includes(needle));
+        if (!h) { showToast(`Привычка не найдена: «${markMatch[1]}»`, 'error'); return; }
+        h.logs = h.logs || {}; h.logs[TODAY_ISO] = true;
+        saveState(); switchView('habits'); showToast(`Отмечено: «${h.name}»`); return;
+      }
+
+      // 2. Шаблон Кайдзен-дня — только по явной команде
+      if (text.includes('шаблон') || text.includes('примени кайдзен')) {
+        switchView('calendar'); applyKaizenDayTemplate(); return;
+      }
+
+      // 3. Навигация
+      if (text.includes('теплов') || text.includes('бюджет')) { switchView('heatmap'); showToast('Открыта тепловая карта'); return; }
+      if (text.includes('канбан') || /(?:открой|покажи)\s+задачи/.test(text)) { switchView('kanban'); showToast('Открыт канбан целей'); return; }
+      if (/карт[ауы]\s+целей/.test(text) || /(?:открой|покажи)\s+цели/.test(text)) { switchView('goals'); showToast('Открыта карта целей'); return; }
+      if (text.includes('календарь')) { switchView('calendar'); showToast('Открыт календарь'); return; }
       if (text.includes('привычк')) { switchView('habits'); showToast('Открыты привычки'); return; }
+
       showToast(`Команда не распознана: «${rawText}»`, 'error');
     }
 
@@ -1421,13 +1683,13 @@
       const banner = document.getElementById('voiceBanner');
       const transcriptEl = document.getElementById('voiceTranscript');
       if (banner && transcriptEl) { banner.classList.remove('hidden'); transcriptEl.textContent = 'ИИ разбирает команду...'; }
-      const systemPrompt = `Ты голосовой ассистент планировщика Sura Lite. Сегодня: ${TODAY_ISO}, текущий выбранный день: ${state.anchorDate}.
+      const systemPrompt = `Ты голосовой ассистент планировщика Sura Lite. Сегодня: ${TODAY_ISO} (${WEEKDAYS_SHORT[(parseISODate(TODAY_ISO).getDay() + 6) % 7]}), текущий выбранный день: ${state.anchorDate}.
 Существующие привычки: ${JSON.stringify(state.habits.map(h => h.name))}.
 Разбери команду пользователя и верни ТОЛЬКО JSON по схеме:
 {
   "action": "add_events" | "add_tasks" | "add_habits" | "toggle_habit" | "navigate" | "kaizen_template" | "unknown",
   "view": "calendar" | "goals" | "kanban" | "habits" | "heatmap",
-  "events": [{ "title": "string", "date": "YYYY-MM-DD", "start": number (6..22.5), "duration": number (0.5..6), "category": "personal" | "work" | "sport" | "family" | "kaizen" }],
+  "events": [{ "title": "string", "date": "YYYY-MM-DD", "start": number (0..23.5), "duration": number (0.5..6), "category": "personal" | "work" | "sport" | "family" | "kaizen" }],
   "tasks": [{ "title": "string", "category": "personal" | "work" | "sport" | "family" | "kaizen", "priority": "high" | "medium" | "low", "column": "month" | "week" | "today" | "done" }],
   "habits": ["название новой привычки"],
   "habit_to_toggle": "название или часть названия существующей привычки",
@@ -1445,17 +1707,18 @@
         if (!jsonText) return false;
         const data = JSON.parse(jsonText);
 
-        if (data.action === 'navigate' && data.view) { switchView(data.view); showToast(data.reply || 'Переход выполнен'); return true; }
-        if (data.action === 'kaizen_template') { applyKaizenDayTemplate(); switchView('calendar'); return true; }
+        if (data.action === 'navigate' && VIEW_IDS.includes(data.view)) { switchView(data.view); showToast(data.reply || 'Переход выполнен'); return true; }
+        if (data.action === 'kaizen_template') { switchView('calendar'); applyKaizenDayTemplate(); return true; }
 
         let changed = false;
         if (Array.isArray(data.habits) && data.habits.length > 0) {
           data.habits.forEach((hName, i) => {
             const clean = String(hName || '').trim();
-            if (clean) state.habits.push({ id: `h_ai_${Date.now()}_${i}`, name: clean.charAt(0).toUpperCase() + clean.slice(1), logs: {} });
+            if (!clean) return;
+            changed = true;
+            state.habits.push({ id: `h_ai_${Date.now()}_${i}`, name: clean.charAt(0).toUpperCase() + clean.slice(1), logs: {} });
           });
-          changed = true;
-          switchView('habits');
+          if (changed) switchView('habits');
         }
         if (data.habit_to_toggle) {
           const needle = String(data.habit_to_toggle).toLowerCase().trim();
@@ -1468,17 +1731,19 @@
           }
         }
         if (Array.isArray(data.events) && data.events.length > 0) {
-          data.events.forEach((ev, i) => state.events.push({ id: `e_ai_${Date.now()}_${i}`, title: ev.title || 'Событие', date: ev.date || state.anchorDate, start: Number(ev.start) || 10, duration: Number(ev.duration) || 1, category: CATEGORIES[ev.category] ? ev.category : 'work', status: 'planned' }));
+          data.events.forEach((ev, i) => state.events.push({ id: `e_ai_${Date.now()}_${i}`, title: String(ev.title || 'Событие').trim() || 'Событие', date: /^\d{4}-\d{2}-\d{2}$/.test(ev.date) ? ev.date : state.anchorDate, start: Number.isFinite(ev.start) ? Math.min(23.75, Math.max(0, ev.start)) : 10, duration: Math.min(24, Math.max(0.25, Number(ev.duration) || 1)), category: CATEGORIES[ev.category] ? ev.category : 'work', status: 'planned' }));
+          state.anchorDate = state.events[state.events.length - 1].date;
           changed = true; switchView('calendar');
         }
         if (Array.isArray(data.tasks) && data.tasks.length > 0) {
-          data.tasks.forEach((t, i) => state.tasks.unshift({ id: `t_ai_${Date.now()}_${i}`, title: t.title || 'Задача', category: CATEGORIES[t.category] ? t.category : 'work', priority: t.priority || 'medium', column: t.column || 'today' }));
+          data.tasks.forEach((t, i) => state.tasks.unshift({ id: `t_ai_${Date.now()}_${i}`, title: String(t.title || 'Задача').trim() || 'Задача', category: CATEGORIES[t.category] ? t.category : 'work', priority: ['high', 'medium', 'low'].includes(t.priority) ? t.priority : 'medium', column: KANBAN_COLUMNS.some(c => c.id === t.column) ? t.column : 'today' }));
           changed = true; if ((!data.events || data.events.length === 0) && (!data.habits || data.habits.length === 0)) switchView('kanban');
         }
         if (changed) { saveState(); renderAll(); showToast(data.reply || 'Готово! Добавлено через ИИ'); return true; }
         return false;
       } catch (err) { console.warn('Gemini voice parse fallback:', err); return false; }
     }
+
     document.addEventListener('DOMContentLoaded', () => {
       document.querySelectorAll('.nav-btn, .mobile-nav-btn').forEach(btn => btn.addEventListener('click', () => switchView(btn.dataset.nav)));
       document.addEventListener('keydown', (e) => {
@@ -1487,8 +1752,28 @@
       populateSelects();
       applyTheme();
       if (window.innerWidth < 768) state.calendarMode = 'day';
+      state.anchorDate = TODAY_ISO;
       switchView(state.activeView || 'calendar');
-      if (initSupabaseFromConfig()) pullFromCloud(true);
+      if (initSupabaseFromConfig()) syncNow(false);
+      const wakeUp = () => {
+        if (document.visibilityState !== 'visible') return;
+        refreshToday();
+        if (supabaseClient) syncNow(false);
+      };
+      document.addEventListener('visibilitychange', wakeUp);
+      window.addEventListener('online', wakeUp);
+      setInterval(wakeUp, 60000);
+      // Та же страница открыта в другой вкладке — подхватываем её изменения
+      window.addEventListener('storage', (e) => {
+        if (e.key !== STORAGE_KEY || !e.newValue) return;
+        try {
+          const other = JSON.parse(e.newValue);
+          if (looksLikeState(other)) { Object.assign(state, contentOf(normalizeState(other))); renderAll(); }
+        } catch (err) { console.error(err); }
+      });
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('./sw.js').catch(err => console.warn('SW register failed:', err));
+      }
     });
   </script>
 </body>
